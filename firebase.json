@@ -1,0 +1,39 @@
+{
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "tasmiee",
+          "appId": "1:1038529851638:android:df27feade868943db63cd7",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "tasmiee",
+          "configurations": {
+            "android": "1:1038529851638:android:df27feade868943db63cd7",
+            "ios": "1:1038529851638:ios:10b15463f575fe69b63cd7",
+            "macos": "1:1038529851638:ios:10b15463f575fe69b63cd7",
+            "web": "1:1038529851638:web:de6e64656b6e2e23b63cd7",
+            "windows": "1:1038529851638:web:1ab3ea705ac641b2b63cd7"
+          }
+        }
+      }
+    }
+  }
+}

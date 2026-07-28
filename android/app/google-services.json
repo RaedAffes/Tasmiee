@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1038529851638",
+    "project_id": "tasmiee",
+    "storage_bucket": "tasmiee.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1038529851638:android:df27feade868943db63cd7",
+        "android_client_info": {
+          "package_name": "com.tasmee.tasmee"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1038529851638-jickd4oqn5bg1a4319ludb4kiu043eq6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAiBw-yo9DNEAs66cU_1JdZwZByN5_mzcE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1038529851638-jickd4oqn5bg1a4319ludb4kiu043eq6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

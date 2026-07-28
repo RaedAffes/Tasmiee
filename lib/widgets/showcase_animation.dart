@@ -85,7 +85,7 @@ class _ShowcaseAnimationState extends State<ShowcaseAnimation>
             final maxH = constraints.maxHeight.isFinite ? constraints.maxHeight : 560.0;
 
             final containerW = min(maxW - 40.0, 440.0);
-            final containerH = min(maxH - 40.0, 560.0);
+            final containerH = min(maxH - 40.0, 480.0);
 
             return SizedBox(
               width: maxW,

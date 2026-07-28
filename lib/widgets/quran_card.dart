@@ -70,7 +70,7 @@ class QuranCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Container(
         width: double.infinity,
-        constraints: const BoxConstraints(minHeight: 200, maxHeight: 280),
+        constraints: const BoxConstraints(minHeight: 140, maxHeight: 200),
         decoration: BoxDecoration(
           color: const Color(0xFFFFFDF5),
           borderRadius: BorderRadius.circular(16),
@@ -165,8 +165,8 @@ class QuranCard extends StatelessWidget {
         textAlign: TextAlign.center,
         text: TextSpan(
           style: GoogleFonts.amiri(
-            fontSize: 16,
-            height: 2.2,
+            fontSize: 14,
+            height: 1.8,
             color: AppColors.textPrimary,
           ),
           children: [

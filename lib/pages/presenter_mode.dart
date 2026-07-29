@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_colors.dart';
+import '../models/competition_model.dart';
 import '../models/schedule_model.dart';
 import '../services/firestore_service.dart';
 import '../widgets/schedule_calendar.dart';
+import '../widgets/premium_widgets.dart';
 
 class PresenterMode extends StatefulWidget {
-  const PresenterMode({super.key});
+  final CompetitionModel? activeComp;
+
+  const PresenterMode({super.key, this.activeComp});
 
   @override
   State<PresenterMode> createState() => _PresenterModeState();
@@ -17,8 +21,8 @@ class _PresenterModeState extends State<PresenterMode> {
   final _service = FirestoreService();
   final _auth = FirebaseAuth.instance;
   late DateTime _weekStart;
-  Set<String> _selectedClassrooms = {'قاعة ١', 'قاعة ٢', 'قاعة ٣', 'أونلاين'};
   List<ScheduleModel> _schedules = [];
+  Map<String, String> _userNames = {};
 
   @override
   void initState() {
@@ -28,8 +32,21 @@ class _PresenterModeState extends State<PresenterMode> {
 
   DateTime _getWeekStart(DateTime date) {
     final d = date.toUtc();
-    final weekday = d.weekday; // 1=Mon ... 7=Sun
+    final weekday = d.weekday;
     return DateTime.utc(d.year, d.month, d.day - (weekday - 1));
+  }
+
+  bool get _canSchedule => widget.activeComp?.isActive == true;
+
+  Future<void> _loadUserNames() async {
+    final uids = <String>{};
+    for (final s in _schedules) {
+      if (s.bookedBy != null) uids.add(s.bookedBy!);
+      uids.add(s.userId);
+    }
+    if (uids.isEmpty) return;
+    final names = await _service.getUserNames(uids.toList());
+    if (mounted) setState(() => _userNames = names);
   }
 
   @override
@@ -38,24 +55,41 @@ class _PresenterModeState extends State<PresenterMode> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildTopBar(),
+            _buildHeader(),
             Expanded(
               child: StreamBuilder<List<ScheduleModel>>(
                 stream: _service.listenToSchedules(_weekStart),
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary.withValues(alpha: 0.3)),
+                            const SizedBox(height: 16),
+                            Text('تعذر الاتصال بقاعدة البيانات',
+                              textAlign: TextAlign.center, style: GoogleFonts.amiri(fontSize: 16, color: AppColors.textSecondary)),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator(color: AppColors.primary));
                   }
                   _schedules = snapshot.data ?? [];
+                  _loadUserNames();
                   return ScheduleCalendar(
                     weekStart: _weekStart,
                     schedules: _schedules,
-                    selectedClassrooms: _selectedClassrooms,
-                    onToggleClassroom: _toggleClassroom,
-                    onCellTap: _onCellTap,
-                    getSchedule: _getSchedule,
+                    currentUserId: _auth.currentUser!.uid,
+                    userNames: _userNames,
+                    mode: 'presenter',
+                    onBoxTap: _onBoxTap,
+                    onWeekChanged: _onWeekChanged,
                   );
                 },
               ),
@@ -66,196 +100,93 @@ class _PresenterModeState extends State<PresenterMode> {
     );
   }
 
-  Widget _buildTopBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              'عارض',
-              style: GoogleFonts.amiri(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            'ضع أوقاتك المتاحة',
-            style: GoogleFonts.amiri(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const Spacer(),
-          _NavArrow(
-            icon: Icons.chevron_right_rounded,
-            onTap: () => setState(() => _weekStart = _weekStart.subtract(const Duration(days: 7))),
-          ),
-          const SizedBox(width: 4),
-          _NavArrow(
-            icon: Icons.chevron_left_rounded,
-            onTap: () => setState(() => _weekStart = _weekStart.add(const Duration(days: 7))),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _toggleClassroom(String classroom) {
-    setState(() {
-      if (_selectedClassrooms.contains(classroom)) {
-        _selectedClassrooms.remove(classroom);
-      } else {
-        _selectedClassrooms.add(classroom);
-      }
-    });
-  }
-
-  ScheduleModel? _getSchedule(DateTime date, String time) {
-    for (final s in _schedules) {
-      if (s.date.day == date.day &&
-          s.date.month == date.month &&
-          s.date.year == date.year &&
-          s.startTime == time &&
-          s.userId == _auth.currentUser!.uid) {
-        return s;
-      }
+  Widget _buildHeader() {
+    if (!_canSchedule) {
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+        decoration: BoxDecoration(
+          color: AppColors.pendingOrangeLight,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.pendingOrange.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.info_outline_rounded, size: 18, color: AppColors.pendingOrange),
+            const SizedBox(width: 8),
+            Text('لا توجد مسابقة نشطة، انتظر حتى يبدأ المسؤول', style: GoogleFonts.amiri(
+              fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.pendingOrange)),
+          ],
+        ),
+      );
     }
-    return null;
+    return const SizedBox.shrink();
   }
 
-  void _onCellTap(DateTime date, String time) {
-    final existing = _getSchedule(date, time);
-    if (existing != null) {
-      if (existing.status == ScheduleStatus.available) {
-        _service.cancelSchedule(existing.id);
+  void _onWeekChanged(DateTime weekStart) {
+    setState(() => _weekStart = weekStart);
+  }
+
+  void _onBoxTap(DateTime date, String time, String classroom) {
+    if (!_canSchedule) {
+      PremiumSnackbar.show(context, 'التسجيل غير متاح حالياً، انتظر بدء المسابقة', isError: true);
+      return;
+    }
+
+    final uid = _auth.currentUser!.uid;
+
+    final mySchedules = _schedules.where((s) =>
+      s.date.day == date.day && s.date.month == date.month &&
+      s.date.year == date.year && s.startTime == time &&
+      s.classroom == classroom && s.userId == uid
+    ).toList();
+
+    if (mySchedules.isNotEmpty) {
+      final s = mySchedules.first;
+      if (s.bookedBy != null) {
+        PremiumSnackbar.show(context, 'هذا الموعد محجوز بالفعل', isError: true);
       } else {
-        _showSnack('لا يمكن تعديل هذا الوقت');
+        _confirmCancel(s);
       }
       return;
     }
-    _showClassroomPicker(date, time);
+
+    if (classroom != 'أونلاين') {
+      final others = _schedules.where((s) =>
+        s.date.day == date.day && s.date.month == date.month &&
+        s.date.year == date.year && s.startTime == time &&
+        s.classroom == classroom && s.userId != uid
+      ).toList();
+      if (others.isNotEmpty) {
+        PremiumSnackbar.show(context, 'هذه القاعة محجوزة من شخص آخر', isError: true);
+        return;
+      }
+    }
+
+    final now = DateTime.now();
+    _service.addSchedule(ScheduleModel(
+      id: '', userId: uid,
+      date: date, startTime: time,
+      endTime: '${int.parse(time.split(':')[0]) + 1}:${time.split(':')[1]}',
+      classroom: classroom, status: ScheduleStatus.available,
+      competitionId: widget.activeComp?.id,
+      createdAt: now,
+    ));
   }
 
-  void _showClassroomPicker(DateTime date, String time) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40, height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE2E2E1),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'اختر القاعة',
-              style: GoogleFonts.amiri(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 20),
-            ...ScheduleCalendar.classrooms.map((c) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () {
-                    final now = DateTime.now();
-                    _service.addSchedule(ScheduleModel(
-                      id: '',
-                      userId: _auth.currentUser!.uid,
-                      date: date,
-                      startTime: time,
-                      endTime:
-                          '${int.parse(time.split(':')[0]) + 1}:${time.split(':')[1]}',
-                      classroom: c,
-                      status: ScheduleStatus.available,
-                      createdAt: now,
-                    ));
-                    Navigator.pop(ctx);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.card,
-                    foregroundColor: AppColors.textPrimary,
-                    elevation: 0,
-                    side: const BorderSide(color: Color(0xFFE2E2E1)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text(
-                    c,
-                    style: GoogleFonts.amiri(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            )),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showSnack(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg, textAlign: TextAlign.right, style: GoogleFonts.amiri(color: Colors.white)),
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
-  }
-}
-
-class _NavArrow extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  const _NavArrow({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 36, height: 36,
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Icon(icon, size: 20, color: AppColors.textSecondary),
-      ),
+  void _confirmCancel(ScheduleModel schedule) {
+    PremiumDialog.show(
+      context,
+      title: 'إلغاء الموعد',
+      message: 'هل أنت متأكد من إلغاء هذا الموعد؟',
+      confirmLabel: 'إلغاء',
+      cancelLabel: 'تراجع',
+      confirmColor: AppColors.error,
+      onConfirm: () {
+        _service.cancelSchedule(schedule.id);
+        PremiumSnackbar.show(context, 'تم إلغاء الموعد');
+      },
     );
   }
 }

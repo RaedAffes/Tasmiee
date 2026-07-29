@@ -1,36 +1,66 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
 
   User? get currentUser => _auth.currentUser;
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
+  Future<void> _saveUserToFirestore(User user, {String? name}) async {
+    final ref = _db.collection('users').doc(user.uid);
+    final existing = await ref.get();
+    final displayName = name ?? user.displayName ?? (user.email?.split('@').first ?? 'مستخدم');
+    if (!existing.exists) {
+      await ref.set({
+        'name': displayName,
+        'email': user.email ?? '',
+        'photoUrl': user.photoURL ?? '',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    }
+  }
+
   Future<UserCredential> signInWithEmail(String email, String password) async {
-    return await _auth.signInWithEmailAndPassword(
+    final cred = await _auth.signInWithEmailAndPassword(
       email: email,
       password: password,
     );
+    if (cred.user != null) _saveUserToFirestore(cred.user!);
+    return cred;
   }
 
   Future<UserCredential> signUpWithEmail(
     String email,
-    String password,
-  ) async {
-    return await _auth.createUserWithEmailAndPassword(
+    String password, {
+    String? name,
+  }) async {
+    final cred = await _auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
     );
+    if (cred.user != null) {
+      if (name != null) await cred.user!.updateDisplayName(name);
+      _saveUserToFirestore(cred.user!, name: name);
+    }
+    return cred;
   }
 
   Future<void> updateDisplayName(String name) async {
-    await _auth.currentUser?.updateDisplayName(name);
+    final user = _auth.currentUser;
+    if (user != null) {
+      await user.updateDisplayName(name);
+      await _db.collection('users').doc(user.uid).update({'name': name});
+    }
   }
 
   Future<UserCredential> signInWithGoogle() async {
     final provider = GoogleAuthProvider();
-    return await _auth.signInWithPopup(provider);
+    final cred = await _auth.signInWithPopup(provider);
+    if (cred.user != null) _saveUserToFirestore(cred.user!);
+    return cred;
   }
 
   Future<void> resetPassword(String email) async {

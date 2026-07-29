@@ -13,7 +13,7 @@ class LeagueCard extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 380),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -45,7 +45,7 @@ class LeagueCard extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('لوحة الصدارة', style: AppTextStyles.calendarTitle),
+        Text('لوحة الصدارة', style: AppTextStyles.sectionTitle),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
@@ -130,7 +130,7 @@ class LeagueCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '١٬٤٠٠ نقطة',
+                  '1,400 نقطة',
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,

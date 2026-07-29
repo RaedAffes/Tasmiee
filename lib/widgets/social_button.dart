@@ -47,10 +47,10 @@ class SocialButton extends StatelessWidget {
     switch (type) {
       case SocialButtonType.google:
         return ElevatedButton.styleFrom(
-          backgroundColor: AppColors.card,
-          foregroundColor: AppColors.textPrimary,
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF1E3A8A),
           elevation: 0,
-          side: const BorderSide(color: Color(0xFFE2E2E2), width: 1.5),
+          side: const BorderSide(color: Color(0xFFDADCE0)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -71,7 +71,7 @@ class SocialButton extends StatelessWidget {
   Color get _textColor {
     switch (type) {
       case SocialButtonType.google:
-        return AppColors.primary;
+        return Colors.black87;
       case SocialButtonType.email:
         return AppColors.textPrimary;
     }

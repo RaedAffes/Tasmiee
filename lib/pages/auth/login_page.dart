@@ -4,11 +4,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
-import '../../theme/app_text_styles.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/social_button.dart';
 import '../../widgets/showcase_animation.dart';
 import 'signup_page.dart';
+
+const _primary = Color(0xFF5E8C61);
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -59,7 +60,7 @@ class _NavBar extends StatelessWidget {
         children: [
           const AppLogo(size: 32),
           const SizedBox(width: 10),
-          Text('Tasmiee', style: AppTextStyles.navTitle),
+          Text('Tasmiee', style: GoogleFonts.amiri(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         ],
       ),
     );
@@ -233,7 +234,7 @@ class _LoginContentState extends State<_LoginContent> {
           style: GoogleFonts.amiri(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.primary,
+            color: _primary,
           ),
         ),
         content: Column(
@@ -273,7 +274,7 @@ class _LoginContentState extends State<_LoginContent> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+                  borderSide: BorderSide(color: _primary, width: 1.5),
                 ),
               ),
             ),
@@ -322,7 +323,7 @@ class _LoginContentState extends State<_LoginContent> {
                         textAlign: TextAlign.center,
                         style: GoogleFonts.amiri(color: Colors.white),
                       ),
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: _primary,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -367,7 +368,7 @@ class _LoginContentState extends State<_LoginContent> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: _primary,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -411,7 +412,7 @@ class _LoginContentState extends State<_LoginContent> {
           style: GoogleFonts.arefRuqaa(
             fontSize: hadithSize,
             fontWeight: FontWeight.w700,
-            color: AppColors.primary,
+            color: _primary,
             height: 1.8,
             letterSpacing: 2.0,
           ),
@@ -444,7 +445,7 @@ class _LoginContentState extends State<_LoginContent> {
               'نسيت كلمة المرور؟',
               style: GoogleFonts.amiri(
                 fontSize: (hadithRefSize * 0.95).clamp(12.0, 14.0),
-                color: AppColors.primary,
+                color: _primary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -458,9 +459,9 @@ class _LoginContentState extends State<_LoginContent> {
           child: ElevatedButton(
             onPressed: _loading ? null : _signInWithEmail,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
+              backgroundColor: _primary,
               foregroundColor: Colors.white,
-              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.5),
+              disabledBackgroundColor: _primary.withValues(alpha: 0.5),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -526,7 +527,7 @@ class _LoginContentState extends State<_LoginContent> {
                   style: GoogleFonts.amiri(
                     fontSize: (hadithRefSize * 0.95).clamp(12.0, 14.0),
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: _primary,
                   ),
                 ),
               ],
@@ -592,7 +593,7 @@ class _FancyFieldState extends State<_FancyField> {
         boxShadow: focused
             ? [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.15),
+                  color: _primary.withValues(alpha: 0.15),
                   blurRadius: 20,
                   offset: const Offset(0, 4),
                 ),
@@ -625,7 +626,7 @@ class _FancyFieldState extends State<_FancyField> {
                         ? Icons.visibility_off_rounded
                         : Icons.visibility_rounded,
                     color:
-                        focused ? AppColors.primary : AppColors.textSecondary,
+                        focused ? _primary : AppColors.textSecondary,
                     size: 20,
                   ),
                   onPressed: () => setState(() => _obscured = !_obscured),
@@ -635,7 +636,7 @@ class _FancyFieldState extends State<_FancyField> {
                   child: Icon(
                     widget.icon,
                     color:
-                        focused ? AppColors.primary : AppColors.textSecondary,
+                        focused ? _primary : AppColors.textSecondary,
                     size: 20,
                   ),
                 ),
@@ -653,7 +654,7 @@ class _FancyFieldState extends State<_FancyField> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+            borderSide: BorderSide(color: _primary, width: 1.5),
           ),
         ),
       ),

@@ -12,7 +12,7 @@ class QuranCard extends StatelessWidget {
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 380),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -44,7 +44,7 @@ class QuranCard extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text('تقييم التلاوة', style: AppTextStyles.calendarTitle),
+          Text('تقييم التلاوة', style: AppTextStyles.sectionTitle),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
@@ -52,7 +52,7 @@ class QuranCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              'جزء ١٦',
+              'جزء 16',
               style: GoogleFonts.inter(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -171,15 +171,15 @@ class QuranCard extends StatelessWidget {
           ),
           children: [
             _verse(' طه', false),
-            _verseNum('١'),
+            _verseNum('1'),
             _verse(' مَا أَنزَلْنَا عَلَيْكَ الْقُرْآنَ لِتَشْقَىٰ', true),
-            _verseNum('٢'),
+            _verseNum('2'),
             _verse(' إِلَّا تَذْكِرَةً لِّمَن يَخْشَىٰ', false),
-            _verseNum('٣'),
+            _verseNum('3'),
             _verse(' تَنزِيلًا مِّمَّنْ خَلَقَ الْأَرْضَ وَالسَّمَاوَاتِ الْعُلَى', false),
-            _verseNum('٤'),
+            _verseNum('4'),
             _verse(' الرَّحْمَٰنُ عَلَى الْعَرْشِ اسْتَوَىٰ', true),
-            _verseNum('٥'),
+            _verseNum('5'),
           ],
         ),
       ),
@@ -222,7 +222,7 @@ class QuranCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            '٣١٢',
+            '312',
             style: GoogleFonts.amiri(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -241,7 +241,7 @@ class QuranCard extends StatelessWidget {
         children: [
           _FeedbackChip(
             icon: Icons.error_rounded,
-            label: '٢ خطأ',
+            label: '2 خطأ',
             color: AppColors.error,
           ),
         ],

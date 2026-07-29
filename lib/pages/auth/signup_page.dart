@@ -6,6 +6,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/social_button.dart';
 
+const _primary = Color(0xFF5E8C61);
+
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
 
@@ -71,8 +73,8 @@ class _SignUpPageState extends State<SignUpPage> {
     setState(() => _loading = true);
 
     try {
-      final credential = await _auth.signUpWithEmail(email, password);
-      await credential.user?.updateDisplayName(name);
+      await _auth.signUpWithEmail(email, password, name: name);
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } on FirebaseAuthException catch (e) {
       _showError(_auth.getArabicError(e.code));
     } catch (e) {
@@ -118,7 +120,7 @@ class _SignUpPageState extends State<SignUpPage> {
                   style: GoogleFonts.amiri(
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+                    color: _primary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -167,10 +169,10 @@ class _SignUpPageState extends State<SignUpPage> {
                   child: ElevatedButton(
                     onPressed: _loading ? null : _signUp,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: _primary,
                       foregroundColor: Colors.white,
                       disabledBackgroundColor:
-                          AppColors.primary.withValues(alpha: 0.5),
+                          _primary.withValues(alpha: 0.5),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -234,7 +236,7 @@ class _SignUpPageState extends State<SignUpPage> {
                             style: GoogleFonts.amiri(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: _primary,
                             ),
                           ),
                         ],
@@ -299,7 +301,7 @@ class _FancyFieldState extends State<_FancyField> {
         boxShadow: focused
             ? [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.15),
+                  color: _primary.withValues(alpha: 0.15),
                   blurRadius: 20,
                   offset: const Offset(0, 4),
                 ),
@@ -331,7 +333,7 @@ class _FancyFieldState extends State<_FancyField> {
                     widget.obscure
                         ? Icons.visibility_off_rounded
                         : Icons.visibility_rounded,
-                    color: focused ? AppColors.primary : AppColors.textSecondary,
+                    color: focused ? _primary : AppColors.textSecondary,
                     size: 20,
                   ),
                   onPressed: widget.onToggleObscure,
@@ -340,7 +342,7 @@ class _FancyFieldState extends State<_FancyField> {
                   padding: const EdgeInsets.only(left: 14),
                   child: Icon(
                     widget.icon,
-                    color: focused ? AppColors.primary : AppColors.textSecondary,
+                    color: focused ? _primary : AppColors.textSecondary,
                     size: 20,
                   ),
                 ),
@@ -358,7 +360,7 @@ class _FancyFieldState extends State<_FancyField> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+            borderSide: BorderSide(color: _primary, width: 1.5),
           ),
         ),
       ),

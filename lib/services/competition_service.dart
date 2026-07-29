@@ -1,0 +1,171 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/competition_model.dart';
+import 'firestore_service.dart';
+
+class CompetitionService {
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+
+  CollectionReference get _competitions => _db.collection('competitions');
+  CollectionReference get _rankingsHistory => _db.collection('rankings_history');
+  CollectionReference get _admins => _db.collection('admins');
+  DocumentReference get _settings => _db.collection('settings').doc('app');
+
+  // ── Admin ───────────────────────────────────────────────
+
+  Future<bool> isAdmin(String uid) async {
+    try {
+      final doc = await _admins.doc(uid).get();
+      return doc.exists;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Stream<bool> listenIsAdmin(String uid) {
+    return _admins.doc(uid).snapshots().map((doc) => doc.exists);
+  }
+
+  Future<List<Map<String, dynamic>>> getAllUsers() async {
+    final snap = await _db.collection('users').get();
+    return snap.docs.map((d) {
+      final data = d.data();
+      data['uid'] = d.id;
+      return data;
+    }).toList();
+  }
+
+  // ── Title ───────────────────────────────────────────────
+
+  Future<String?> getTitle() async {
+    try {
+      final doc = await _settings.get();
+      if (!doc.exists) return null;
+      return doc.data() as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Stream<String?> listenTitle() {
+    return _settings.snapshots().map((doc) {
+      if (!doc.exists) return null;
+      final data = doc.data() as Map<String, dynamic>?;
+      return data?['title'] as String?;
+    });
+  }
+
+  Future<void> setTitle(String title) async {
+    await _settings.set({'title': title}, SetOptions(merge: true));
+  }
+
+  Future<void> deleteTitle() async {
+    await _settings.set({'title': FieldValue.delete()}, SetOptions(merge: true));
+  }
+
+  // ── Competition ─────────────────────────────────────────
+
+  Future<List<CompetitionModel>> getAllCompetitions() async {
+    final snap = await _competitions.orderBy('createdAt', descending: true).get();
+    return snap.docs.map((d) => CompetitionModel.fromFirestore(d)).toList();
+  }
+
+  Stream<List<CompetitionModel>> listenCompetitions() {
+    return _competitions.orderBy('createdAt', descending: true).snapshots().map(
+      (snap) => snap.docs.map((d) => CompetitionModel.fromFirestore(d)).toList(),
+    );
+  }
+
+  Stream<CompetitionModel?> listenActiveCompetition() {
+    return _competitions.where('isActive', isEqualTo: true).limit(1).snapshots().map((snap) {
+      if (snap.docs.isEmpty) return null;
+      return CompetitionModel.fromFirestore(snap.docs.first);
+    });
+  }
+
+  Future<CompetitionModel?> getActiveCompetition() async {
+    final snap = await _competitions.where('isActive', isEqualTo: true).limit(1).get();
+    if (snap.docs.isEmpty) return null;
+    return CompetitionModel.fromFirestore(snap.docs.first);
+  }
+
+  Future<void> createCompetition({
+    required String title,
+    required DateTime startDate,
+    required DateTime endDate,
+    required DateTime deadline,
+  }) async {
+    final service = FirestoreService();
+
+    final currentPresenter = await service.getPresenterRankingOnce();
+    final currentTester = await service.getTesterRankingOnce();
+    final oldActive = await getActiveCompetition();
+
+    if (oldActive != null) {
+      await _saveRankingSnapshot(oldActive, currentPresenter, currentTester);
+      await _competitions.doc(oldActive.id).update({'isActive': false});
+    }
+
+    await _competitions.add(CompetitionModel(
+      id: '',
+      title: title,
+      startDate: startDate,
+      endDate: endDate,
+      deadline: deadline,
+      isActive: true,
+      createdAt: DateTime.now(),
+    ).toMap());
+  }
+
+  Future<void> toggleCompetition(String id, bool isActive) async {
+    if (isActive) {
+      final active = await getActiveCompetition();
+      if (active != null && active.id != id) {
+        await _competitions.doc(active.id).update({'isActive': false});
+      }
+    }
+    await _competitions.doc(id).update({'isActive': isActive});
+  }
+
+  Future<void> updateCompetition(String id, {DateTime? deadline, bool? isActive}) async {
+    final updates = <String, dynamic>{};
+    if (deadline != null) updates['deadline'] = Timestamp.fromDate(deadline);
+    if (isActive != null) updates['isActive'] = isActive;
+    if (updates.isNotEmpty) await _competitions.doc(id).update(updates);
+  }
+
+  Future<void> endCompetitionAndSaveRanking(String id) async {
+    final doc = await _competitions.doc(id).get();
+    if (!doc.exists) return;
+    final comp = CompetitionModel.fromFirestore(doc);
+
+    final service = FirestoreService();
+    final presenter = await service.getPresenterRankingOnce();
+    final tester = await service.getTesterRankingOnce();
+
+    await _saveRankingSnapshot(comp, presenter, tester);
+    await _competitions.doc(id).update({'isActive': false});
+  }
+
+  Future<void> _saveRankingSnapshot(
+    CompetitionModel comp,
+    Map<String, int> presenterRanking,
+    Map<String, int> testerRanking,
+  ) async {
+    await _rankingsHistory.add(RankingSnapshot(
+      id: '',
+      competitionId: comp.id,
+      competitionTitle: comp.title,
+      startDate: comp.startDate,
+      endDate: comp.endDate,
+      presenterRanking: presenterRanking,
+      testerRanking: testerRanking,
+      savedAt: DateTime.now(),
+    ).toMap());
+  }
+
+  Stream<List<RankingSnapshot>> listenRankingsHistory() {
+    return _rankingsHistory.orderBy('savedAt', descending: true).snapshots().map(
+      (snap) => snap.docs.map((d) => RankingSnapshot.fromFirestore(d)).toList(),
+    );
+  }
+}

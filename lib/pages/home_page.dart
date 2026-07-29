@@ -68,7 +68,7 @@ class HomePage extends StatelessWidget {
                       await auth.signOut();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.card,
+                      backgroundColor: AppColors.surface,
                       foregroundColor: AppColors.textPrimary,
                       elevation: 0,
                       side: const BorderSide(

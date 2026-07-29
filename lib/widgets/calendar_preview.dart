@@ -13,7 +13,7 @@ class CalendarPreview extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 380),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.card,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -53,7 +53,7 @@ class CalendarPreview extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('جوان 2026', style: AppTextStyles.calendarTitle),
+        Text('جوان 2026', style: AppTextStyles.sectionTitle),
         Row(
           children: [
             _NavArrow(icon: Icons.chevron_left_rounded),
@@ -72,7 +72,7 @@ class CalendarPreview extends StatelessWidget {
       children: days
           .map((d) => Expanded(
                 child: Center(
-                  child: Text(d, style: AppTextStyles.calendarDayLabel),
+                  child: Text(d, style: AppTextStyles.calendarDay),
                 ),
               ))
           .toList(),
@@ -144,7 +144,7 @@ class CalendarPreview extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text('متاح', style: AppTextStyles.cardLabel),
+        Text('متاح', style: AppTextStyles.label),
         const SizedBox(width: 16),
         Container(
           width: 10,
@@ -155,18 +155,18 @@ class CalendarPreview extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text('مختار', style: AppTextStyles.cardLabel),
+        Text('مختار', style: AppTextStyles.label),
         const SizedBox(width: 16),
         Container(
           width: 10,
           height: 10,
           decoration: BoxDecoration(
-            color: AppColors.calendarBooked,
+            color: AppColors.booked,
             borderRadius: BorderRadius.circular(3),
           ),
         ),
         const SizedBox(width: 8),
-        Text('محجوز', style: AppTextStyles.cardLabel),
+        Text('محجوز', style: AppTextStyles.label),
       ],
     );
   }
@@ -253,7 +253,7 @@ class _CalendarDay extends StatelessWidget {
       bgColor = AppColors.accent;
       textColor = AppColors.textPrimary;
     } else if (isBooked) {
-      bgColor = AppColors.calendarBooked;
+      bgColor = AppColors.booked;
       textColor = AppColors.textSecondary;
     } else {
       bgColor = Colors.transparent;
@@ -303,10 +303,10 @@ class _TimeSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = !available
-        ? AppColors.calendarBooked
+        ? AppColors.booked
         : selected
             ? AppColors.accent
-            : AppColors.calendarAvailable;
+            : AppColors.available;
 
     final textColor = !available
         ? AppColors.textSecondary

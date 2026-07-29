@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum ScheduleStatus { available, booked, confirmed, cancelled }
+enum ScheduleStatus { available, booked, confirmed, cancelled, blocked }
 
 class ScheduleModel {
   final String id;
@@ -11,6 +11,8 @@ class ScheduleModel {
   final String classroom;
   final ScheduleStatus status;
   final String? bookedBy;
+  final String? competitionId;
+  final String? blockReason;
   final DateTime createdAt;
 
   ScheduleModel({
@@ -22,6 +24,8 @@ class ScheduleModel {
     required this.classroom,
     required this.status,
     this.bookedBy,
+    this.competitionId,
+    this.blockReason,
     required this.createdAt,
   });
 
@@ -36,6 +40,8 @@ class ScheduleModel {
       classroom: data['classroom'] as String,
       status: ScheduleStatus.values[data['status'] as int],
       bookedBy: data['bookedBy'] as String?,
+      competitionId: data['competitionId'] as String?,
+      blockReason: data['blockReason'] as String?,
       createdAt: (data['createdAt'] as Timestamp).toDate(),
     );
   }
@@ -49,6 +55,8 @@ class ScheduleModel {
       'classroom': classroom,
       'status': status.index,
       'bookedBy': bookedBy,
+      'competitionId': competitionId,
+      'blockReason': blockReason,
       'createdAt': Timestamp.fromDate(createdAt),
     };
   }
@@ -66,6 +74,7 @@ class ScheduleModel {
       classroom: classroom,
       status: status ?? this.status,
       bookedBy: bookedBy ?? this.bookedBy,
+      competitionId: competitionId,
       createdAt: createdAt,
     );
   }

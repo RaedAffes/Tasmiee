@@ -17,7 +17,7 @@ class AuthService {
       await ref.set({
         'name': displayName,
         'email': user.email ?? '',
-        'photoUrl': user.photoURL ?? '',
+        'role': 'user',
         'createdAt': FieldValue.serverTimestamp(),
       });
     }

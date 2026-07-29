@@ -17,7 +17,7 @@ class SchedulingPage extends StatefulWidget {
 }
 
 class _SchedulingPageState extends State<SchedulingPage> {
-  int _currentIndex = 0;
+  int _currentIndex = 2;
   final _auth = FirebaseAuth.instance;
   final _compService = CompetitionService();
   bool _isAdmin = false;
@@ -33,6 +33,8 @@ class _SchedulingPageState extends State<SchedulingPage> {
   void _loadData() {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return;
+
+    _compService.migrateRoles();
 
     _compService.listenIsAdmin(uid).listen((admin) {
       if (mounted) setState(() => _isAdmin = admin);
@@ -54,15 +56,15 @@ class _SchedulingPageState extends State<SchedulingPage> {
       body: IndexedStack(
         index: _currentIndex,
         children: [
-          PresenterMode(activeComp: _activeComp),
-          TesterMode(activeComp: _activeComp),
-          RankingPage(activeComp: _activeComp, compService: _compService),
           AccountPage(
             isAdmin: _isAdmin,
             activeComp: _activeComp,
             compService: _compService,
             appTitle: _appTitle,
           ),
+          RankingPage(activeComp: _activeComp, compService: _compService),
+          TesterMode(activeComp: _activeComp),
+          PresenterMode(activeComp: _activeComp),
         ],
       ),
       bottomNavigationBar: _buildBottomNav(),
@@ -71,10 +73,10 @@ class _SchedulingPageState extends State<SchedulingPage> {
 
   Widget _buildBottomNav() {
     final items = [
-      (Icons.present_to_all_rounded, 'عارض'),
-      (Icons.biotech_rounded, 'مختبر'),
-      (Icons.leaderboard_rounded, 'الترتيب'),
       (Icons.person_rounded, 'الحساب'),
+      (Icons.leaderboard_rounded, 'الترتيب'),
+      (Icons.biotech_rounded, 'مختبر'),
+      (Icons.present_to_all_rounded, 'عارض'),
     ];
 
     const activeColor = Color(0xFF4EA3FF);

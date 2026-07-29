@@ -7,6 +7,7 @@ import '../models/schedule_model.dart';
 import '../services/firestore_service.dart';
 import '../widgets/schedule_calendar.dart';
 import '../widgets/premium_widgets.dart';
+import '../widgets/paper_calendar.dart';
 
 class PresenterMode extends StatefulWidget {
   final CompetitionModel? activeComp;
@@ -101,7 +102,8 @@ class _PresenterModeState extends State<PresenterMode> {
   }
 
   Widget _buildHeader() {
-    if (!_canSchedule) {
+    final comp = widget.activeComp;
+    if (comp == null || !comp.isActive) {
       return Container(
         width: double.infinity,
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -121,7 +123,65 @@ class _PresenterModeState extends State<PresenterMode> {
         ),
       );
     }
-    return const SizedBox.shrink();
+    final start = comp.startDate;
+    final end = comp.endDate;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.primary, AppColors.primary.withValues(alpha: 0.85)],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 20, offset: const Offset(0, 8)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.emoji_events_rounded, size: 22, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(comp.title,
+                  style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white, height: 1.3),
+                  maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.date_range_rounded, size: 16, color: Colors.white.withValues(alpha: 0.9)),
+                const SizedBox(width: 8),
+                Text(
+                  '${start.day} ${monthsAr[start.month - 1]} ${start.year} — ${end.day} ${monthsAr[end.month - 1]} ${end.year}',
+                  style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _onWeekChanged(DateTime weekStart) {

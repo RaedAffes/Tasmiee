@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import 'paper_calendar.dart';
 import '../models/schedule_model.dart';
 
 class ScheduleCalendar extends StatefulWidget {
@@ -34,10 +35,6 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
   int? _pendingSelectPage;
 
   static const dayNames = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
-  static const monthsAr = [
-    'جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان',
-    'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
-  ];
   static const classrooms = ['قاعة 1', 'قاعة 2', 'قاعة 3', 'أونلاين'];
   static const hours = [
     '04:00', '05:00', '06:00', '07:00', '08:00', '09:00',
@@ -142,13 +139,12 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
     int pickerMonth = sel.month;
     int pickerYear = sel.year;
 
-    Navigator.of(context).push(_PaperCalendarRoute(
+    Navigator.of(context).push(PaperCalendarRoute(
       selectedDay: sel.day,
       selectedMonth: sel.month,
       selectedYear: sel.year,
       pickerMonth: pickerMonth,
       pickerYear: pickerYear,
-      monthsAr: monthsAr,
       onDayPicked: (date) => _onDayPicked(date),
     ));
   }
@@ -287,6 +283,19 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
       ),
       child: Row(
         children: [
+          SizedBox(
+            width: 56,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Text(timeToRange(time),
+                  style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary, height: 1),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
           Expanded(
             child: Row(
               children: List.generate(4, (i) {
@@ -299,19 +308,6 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
               }),
             ),
           ),
-          const SizedBox(width: 4),
-            SizedBox(
-              width: 56,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                  child: Text(timeToRange(time),
-                    style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary, height: 1),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -337,7 +333,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
 
     Color bgColor;
     Color borderColor;
-    Color? iconColor;
+    Color iconColor = AppColors.textSecondary;
     late IconData icon;
     String? subtitleText;
     Color? subtitleColor;
@@ -465,317 +461,164 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
       }
     }
 
+    final footerBg = _footerColor(bgColor);
+    final showBorder = interactive ? borderColor : borderColor.withValues(alpha: 0.5);
+
     return GestureDetector(
       onTap: interactive ? () => widget.onBoxTap?.call(date, time, classroom) : null,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        height: 72,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
         decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderColor, width: interactive ? 1.5 : 1),
-          boxShadow: interactive
-              ? [
-                  BoxShadow(color: borderColor.withValues(alpha: 0.15), blurRadius: 6, offset: const Offset(0, 2)),
-                  BoxShadow(color: borderColor.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 4)),
-                ]
-              : null,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: showBorder, width: 1),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, 4)),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 24, offset: const Offset(0, 8)),
+          ],
         ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 18, color: iconColor),
-            const SizedBox(height: 4),
-            Text(classroom, style: AppTextStyles.roomName.copyWith(
-              color: interactive ? AppColors.textPrimary : AppColors.textDisabled,
-              fontSize: 10,
-            ), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
-            if (subtitleText != null) ...[
-              const SizedBox(height: 2),
-              Text(subtitleText, style: AppTextStyles.roomStatus.copyWith(
-                color: subtitleColor ?? AppColors.textSecondary,
-                fontSize: 8,
-              ), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
-            ],
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(12, 12, 12, subtitleText != null ? 6 : 12),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(17),
+                  topRight: Radius.circular(17),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(icon, size: 20, color: iconColor),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(classroom, style: GoogleFonts.amiri(
+                          fontSize: 15, fontWeight: FontWeight.w700,
+                          color: interactive ? AppColors.textPrimary : AppColors.textDisabled,
+                          height: 1.3,
+                        ), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                    ],
+                  ),
+                  if (subtitleText != null) ...[
+                    const SizedBox(height: 8),
+                    Text(subtitleText, style: GoogleFonts.amiri(
+                      fontSize: 13, fontWeight: FontWeight.w500,
+                      color: subtitleColor ?? AppColors.textSecondary,
+                      height: 1.4,
+                    ), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ],
+                ],
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+              decoration: BoxDecoration(
+                color: footerBg,
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(17),
+                  bottomRight: Radius.circular(17),
+                ),
+                border: Border(top: BorderSide(color: borderColor.withValues(alpha: 0.12))),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 6, height: 6,
+                    decoration: BoxDecoration(
+                      color: iconColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(subtitleText != null ? 'مؤكد' : 'متاح',
+                    style: GoogleFonts.amiri(
+                      fontSize: 11, fontWeight: FontWeight.w600,
+                      color: iconColor,
+                      height: 1.3,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (interactive)
+                    Icon(Icons.chevron_left_rounded, size: 14, color: AppColors.textDisabled.withValues(alpha: 0.5)),
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  Color _footerColor(Color mainBg) {
+    if (mainBg == AppColors.confirmedGreenLight) return const Color(0xFFC5E6CD);
+    if (mainBg == AppColors.pendingOrangeLight) return const Color(0xFFFEE8CD);
+    return const Color(0xFFF0F2F3);
   }
 
   Widget _buildBlockedTile(ScheduleModel schedule) {
-    return GestureDetector(
-      child: Container(
-        height: 72,
-        decoration: BoxDecoration(
-          color: const Color(0xFF2D2D2D),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF1A1A1A)),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.block_rounded, size: 16, color: Colors.white.withValues(alpha: 0.5)),
-            const SizedBox(height: 4),
-            Text(schedule.classroom, style: GoogleFonts.amiri(
-              fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.4)),
-              maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
-            const SizedBox(height: 2),
-            Text(schedule.blockReason ?? 'محظور', style: GoogleFonts.inter(
-              fontSize: 8, fontWeight: FontWeight.w500, color: Colors.white.withValues(alpha: 0.35)),
-              maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
-          ],
-        ),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF1A1A1A)),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 24, offset: const Offset(0, 8)),
+        ],
       ),
-    );
-  }
-}
-
-// ── Paper Calendar Route ─────────────────────────────────────────
-
-class _PaperCalendarRoute extends PopupRoute {
-  @override
-  final Duration transitionDuration = const Duration(milliseconds: 380);
-  @override
-  final Duration reverseTransitionDuration = const Duration(milliseconds: 320);
-
-  final int selectedDay, selectedMonth, selectedYear;
-  final int pickerMonth, pickerYear;
-  final List<String> monthsAr;
-  final ValueChanged<DateTime> onDayPicked;
-
-  _PaperCalendarRoute({
-    required this.selectedDay,
-    required this.selectedMonth,
-    required this.selectedYear,
-    required this.pickerMonth,
-    required this.pickerYear,
-    required this.monthsAr,
-    required this.onDayPicked,
-  });
-
-  @override
-  Color get barrierColor => Colors.black.withValues(alpha: 0.45);
-
-  @override
-  bool get barrierDismissible => true;
-
-  @override
-  String get barrierLabel => '';
-
-  int _pm = 0;
-  int _py = 0;
-
-  @override
-  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) {
-    _pm = pickerMonth;
-    _py = pickerYear;
-    return _PaperCalendarPage(
-      route: this,
-      selectedDay: selectedDay,
-      selectedMonth: selectedMonth,
-      selectedYear: selectedYear,
-    );
-  }
-
-  @override
-  Widget buildTransitions(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
-    return _PaperTransition(
-      animation: animation,
-      child: child,
-    );
-  }
-}
-
-class _PaperTransition extends StatelessWidget {
-  final Animation<double> animation;
-  final Widget child;
-
-  const _PaperTransition({required this.animation, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, child) {
-        final curved = Curves.easeOutBack.transform(animation.value);
-        final reversed = Curves.easeIn.transform(animation.value);
-        final t = animation.status == AnimationStatus.reverse ? reversed : curved;
-        final translateY = (1.0 - t) * 240;
-        final scale = 0.85 + (t * 0.15);
-        return Transform.translate(
-          offset: Offset(0, translateY),
-          child: Transform.scale(
-            scale: scale,
-            child: Opacity(
-              opacity: t.clamp(0.0, 1.0),
-              child: child,
-            ),
-          ),
-        );
-      },
-      child: child,
-    );
-  }
-}
-
-class _PaperCalendarPage extends StatefulWidget {
-  final _PaperCalendarRoute route;
-  final int selectedDay, selectedMonth, selectedYear;
-
-  const _PaperCalendarPage({
-    required this.route,
-    required this.selectedDay,
-    required this.selectedMonth,
-    required this.selectedYear,
-  });
-
-  @override
-  State<_PaperCalendarPage> createState() => _PaperCalendarPageState();
-}
-
-class _PaperCalendarPageState extends State<_PaperCalendarPage> {
-  late int _pm;
-  late int _py;
-
-  @override
-  void initState() {
-    super.initState();
-    _pm = widget.route._pm;
-    _py = widget.route._py;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final firstDay = DateTime.utc(_py, _pm, 1);
-    final lastDay = DateTime.utc(_py, _pm + 1, 0);
-    final startWeekday = firstDay.weekday % 7;
-    final totalDays = lastDay.day;
-
-    List<int> daysGrid() {
-      final days = <int>[];
-      for (int i = 0; i < startWeekday; i++) days.add(0);
-      for (int i = 1; i <= totalDays; i++) days.add(i);
-      while (days.length % 7 != 0) days.add(0);
-      return days;
-    }
-
-    final grid = daysGrid();
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
             width: double.infinity,
-            constraints: const BoxConstraints(maxWidth: 380),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFFFF),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 60, offset: const Offset(0, 20)),
-                BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 8)),
-              ],
-            ),
-            child: Directionality(
-              textDirection: TextDirection.rtl,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        GestureDetector(
-                          onTap: () {
-                            if (_pm == 1) { _pm = 12; _py--; } else _pm--;
-                            setState(() {});
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.background.withValues(alpha: 0.7),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(Icons.chevron_left_rounded, size: 22, color: AppColors.textPrimary),
-                          ),
-                        ),
-                        Text(
-                          '${widget.route.monthsAr[_pm - 1]} $_py',
-                          style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            if (_pm == 12) { _pm = 1; _py++; } else _pm++;
-                            setState(() {});
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.background.withValues(alpha: 0.7),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.textPrimary),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: ['الأحد', 'السبت', 'الجمعة', 'الخميس', 'الأربعاء', 'الثلاثاء', 'الإثنين'].map((d) =>
-                        Expanded(
-                          child: Center(
-                            child: Text(d, style: GoogleFonts.amiri(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary.withValues(alpha: 0.7))),
-                          ),
-                        ),
-                      ).toList(),
-                    ),
-                    const SizedBox(height: 10),
-                    ...List.generate(grid.length ~/ 7, (row) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: List.generate(7, (col) {
-                            final day = grid[row * 7 + col];
-                            if (day == 0) return const SizedBox(width: 40, height: 40);
-                            final date = DateTime.utc(_py, _pm, day);
-                            final isToday = date.day == DateTime.now().day && date.month == DateTime.now().month && date.year == DateTime.now().year;
-                            final isSelected = date.day == widget.selectedDay && date.month == widget.selectedMonth && date.year == widget.selectedYear;
-                            return GestureDetector(
-                              onTap: () {
-                                widget.route.onDayPicked(date);
-                                Navigator.of(context).pop();
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                width: 40, height: 40,
-                                decoration: BoxDecoration(
-                                  color: isSelected ? AppColors.primary : (isToday ? AppColors.primaryLight : Colors.transparent),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Center(
-                                  child: Text('$day', style: GoogleFonts.inter(
-                                    fontSize: 15,
-                                    fontWeight: isSelected ? FontWeight.w800 : (isToday ? FontWeight.w700 : FontWeight.w500),
-                                    color: isSelected ? Colors.white : (isToday ? AppColors.primary : AppColors.textPrimary),
-                                  )),
-                                ),
-                              ),
-                            );
-                          }),
-                        ),
-                      );
-                    }),
-                  ],
-                ),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            decoration: const BoxDecoration(
+              color: Color(0xFF2D2D2D),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(17),
+                topRight: Radius.circular(17),
               ),
             ),
+            child: Row(
+              children: [
+                Icon(Icons.block_rounded, size: 18, color: Colors.white.withValues(alpha: 0.5)),
+                const SizedBox(width: 8),
+                Text(schedule.classroom, style: GoogleFonts.amiri(
+                  fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.6), height: 1.3),
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ),
           ),
-        ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            decoration: const BoxDecoration(
+              color: Color(0xFF1A1A1A),
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(17),
+                bottomRight: Radius.circular(17),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(width: 6, height: 6,
+                  decoration: const BoxDecoration(color: Color(0xFF6B6B6B), shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                Text('غير متاح', style: GoogleFonts.amiri(
+                  fontSize: 11, fontWeight: FontWeight.w500, color: Colors.white.withValues(alpha: 0.4), height: 1.3),
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

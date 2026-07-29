@@ -14,15 +14,40 @@ class CompetitionService {
 
   Future<bool> isAdmin(String uid) async {
     try {
-      final doc = await _admins.doc(uid).get();
-      return doc.exists;
+      final doc = await _db.collection('users').doc(uid).get();
+      if (!doc.exists) return false;
+      final role = doc.data()?['role'] as String?;
+      if (role == 'admin') return true;
+      final legacy = await _admins.doc(uid).get();
+      return legacy.exists;
     } catch (_) {
       return false;
     }
   }
 
   Stream<bool> listenIsAdmin(String uid) {
-    return _admins.doc(uid).snapshots().map((doc) => doc.exists);
+    return _db.collection('users').doc(uid).snapshots().map((doc) {
+      if (!doc.exists) return false;
+      final role = doc.data()?['role'] as String?;
+      return role == 'admin';
+    });
+  }
+
+  Future<void> setUserRole(String uid, String role) async {
+    await _db.collection('users').doc(uid).set({'role': role}, SetOptions(merge: true));
+  }
+
+  Future<void> migrateRoles() async {
+    final userSnap = await _db.collection('users').get();
+    final adminSnap = await _admins.get();
+    final adminIds = adminSnap.docs.map((d) => d.id).toSet();
+    final batch = _db.batch();
+    for (final doc in userSnap.docs) {
+      if (doc.data().containsKey('role')) continue;
+      final ref = _db.collection('users').doc(doc.id);
+      batch.set(ref, {'role': adminIds.contains(doc.id) ? 'admin' : 'user'}, SetOptions(merge: true));
+    }
+    await batch.commit();
   }
 
   Future<List<Map<String, dynamic>>> getAllUsers() async {
@@ -126,8 +151,11 @@ class CompetitionService {
     await _competitions.doc(id).update({'isActive': isActive});
   }
 
-  Future<void> updateCompetition(String id, {DateTime? deadline, bool? isActive}) async {
+  Future<void> updateCompetition(String id, {String? title, DateTime? startDate, DateTime? endDate, DateTime? deadline, bool? isActive}) async {
     final updates = <String, dynamic>{};
+    if (title != null) updates['title'] = title;
+    if (startDate != null) updates['startDate'] = Timestamp.fromDate(startDate);
+    if (endDate != null) updates['endDate'] = Timestamp.fromDate(endDate);
     if (deadline != null) updates['deadline'] = Timestamp.fromDate(deadline);
     if (isActive != null) updates['isActive'] = isActive;
     if (updates.isNotEmpty) await _competitions.doc(id).update(updates);

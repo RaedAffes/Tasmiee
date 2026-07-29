@@ -1,0 +1,72 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+enum ScheduleStatus { available, booked, confirmed, cancelled }
+
+class ScheduleModel {
+  final String id;
+  final String userId;
+  final DateTime date;
+  final String startTime;
+  final String endTime;
+  final String classroom;
+  final ScheduleStatus status;
+  final String? bookedBy;
+  final DateTime createdAt;
+
+  ScheduleModel({
+    required this.id,
+    required this.userId,
+    required this.date,
+    required this.startTime,
+    required this.endTime,
+    required this.classroom,
+    required this.status,
+    this.bookedBy,
+    required this.createdAt,
+  });
+
+  factory ScheduleModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return ScheduleModel(
+      id: doc.id,
+      userId: data['userId'] as String,
+      date: (data['date'] as Timestamp).toDate(),
+      startTime: data['startTime'] as String,
+      endTime: data['endTime'] as String,
+      classroom: data['classroom'] as String,
+      status: ScheduleStatus.values[data['status'] as int],
+      bookedBy: data['bookedBy'] as String?,
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'userId': userId,
+      'date': Timestamp.fromDate(date),
+      'startTime': startTime,
+      'endTime': endTime,
+      'classroom': classroom,
+      'status': status.index,
+      'bookedBy': bookedBy,
+      'createdAt': Timestamp.fromDate(createdAt),
+    };
+  }
+
+  ScheduleModel copyWith({
+    ScheduleStatus? status,
+    String? bookedBy,
+  }) {
+    return ScheduleModel(
+      id: id,
+      userId: userId,
+      date: date,
+      startTime: startTime,
+      endTime: endTime,
+      classroom: classroom,
+      status: status ?? this.status,
+      bookedBy: bookedBy ?? this.bookedBy,
+      createdAt: createdAt,
+    );
+  }
+}

@@ -17,17 +17,26 @@ class SchedulingPage extends StatefulWidget {
 }
 
 class _SchedulingPageState extends State<SchedulingPage> {
-  int _currentIndex = 2;
+  int _currentIndex = 3;
   final _auth = FirebaseAuth.instance;
   final _compService = CompetitionService();
   bool _isAdmin = false;
   CompetitionModel? _activeComp;
   String? _appTitle;
+  late DateTime _weekStart;
+  final Set<String> _endingCompetitions = {};
 
   @override
   void initState() {
     super.initState();
+    _weekStart = _getWeekStart(DateTime.now());
     _loadData();
+  }
+
+  DateTime _getWeekStart(DateTime date) {
+    final d = date.toUtc();
+    final weekday = d.weekday;
+    return DateTime.utc(d.year, d.month, d.day - (weekday - 1));
   }
 
   void _loadData() {
@@ -41,6 +50,14 @@ class _SchedulingPageState extends State<SchedulingPage> {
     });
 
     _compService.listenActiveCompetition().listen((comp) {
+      if (comp != null && !_endingCompetitions.contains(comp.id)) {
+        if (comp.endDate.isBefore(DateTime.now())) {
+          _endingCompetitions.add(comp.id);
+          _compService.endCompetitionAndSaveRanking(comp.id);
+          if (mounted) setState(() => _activeComp = null);
+          return;
+        }
+      }
       if (mounted) setState(() => _activeComp = comp);
     });
 
@@ -63,8 +80,16 @@ class _SchedulingPageState extends State<SchedulingPage> {
             appTitle: _appTitle,
           ),
           RankingPage(activeComp: _activeComp, compService: _compService),
-          TesterMode(activeComp: _activeComp),
-          PresenterMode(activeComp: _activeComp),
+          TesterMode(
+            activeComp: _activeComp,
+            weekStart: _weekStart,
+            onWeekChanged: (w) => setState(() => _weekStart = w),
+          ),
+          PresenterMode(
+            activeComp: _activeComp,
+            weekStart: _weekStart,
+            onWeekChanged: (w) => setState(() => _weekStart = w),
+          ),
         ],
       ),
       bottomNavigationBar: _buildBottomNav(),
@@ -75,13 +100,13 @@ class _SchedulingPageState extends State<SchedulingPage> {
     final items = [
       (Icons.person_rounded, 'الحساب'),
       (Icons.leaderboard_rounded, 'الترتيب'),
-      (Icons.biotech_rounded, 'مختبر'),
-      (Icons.present_to_all_rounded, 'عارض'),
+      (Icons.school_rounded, 'مختبر'),
+      (Icons.emoji_people_rounded, 'عارض'),
     ];
 
     const activeColor = Color(0xFF4EA3FF);
-    const inactiveIconColor = Color(0xFFB5BBC8);
-    const inactiveLabelColor = Color(0xFFA3A9B8);
+    const inactiveIconColor = Color(0xFF94A3B8);
+    const inactiveLabelColor = Color(0xFF94A3B8);
 
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),

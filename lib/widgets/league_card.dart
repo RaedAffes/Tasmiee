@@ -11,7 +11,7 @@ class LeagueCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 380),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
@@ -32,9 +32,9 @@ class LeagueCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           _buildLeaderboard(),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           _buildYourRank(),
         ],
       ),
@@ -49,7 +49,7 @@ class LeagueCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.primaryLight.withValues(alpha: 0.2),
+            color: const Color(0xFFF2F2F7),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -57,7 +57,7 @@ class LeagueCard extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.primary,
+              color: AppColors.textPrimary,
             ),
           ),
         ),
@@ -77,7 +77,7 @@ class LeagueCard extends StatelessWidget {
     return Column(
       children: students.map((student) {
         return Padding(
-          padding: const EdgeInsets.only(bottom: 3),
+          padding: const EdgeInsets.only(bottom: 1),
           child: _LeaderboardRow(student: student),
         );
       }).toList(),
@@ -87,7 +87,7 @@ class LeagueCard extends StatelessWidget {
   Widget _buildYourRank() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: AppColors.accent.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(14),
@@ -111,7 +111,7 @@ class LeagueCard extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: const Color(0xFF5E8C61),
                 ),
               ),
             ),
@@ -134,7 +134,7 @@ class LeagueCard extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
-                    color: AppColors.textSecondary,
+                    color: const Color(0xFF5E8C61),
                   ),
                 ),
               ],
@@ -145,7 +145,7 @@ class LeagueCard extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: const Color(0xFF5E8C61),
             ),
           ),
         ],
@@ -180,7 +180,7 @@ class _LeaderboardRow extends StatelessWidget {
     final isTop3 = student.rank <= 3;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: isTop3
             ? AppColors.primaryLight.withValues(alpha: 0.08)
@@ -232,7 +232,7 @@ class _LeaderboardRow extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.primary,
+              color: const Color(0xFF5E8C61),
             ),
           ),
         ],

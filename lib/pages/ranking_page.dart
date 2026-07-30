@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/competition_model.dart';
 import '../services/competition_service.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_text_styles.dart';
 import '../services/firestore_service.dart';
 
 class RankingPage extends StatefulWidget {
@@ -25,6 +24,8 @@ class _RankingPageState extends State<RankingPage> with TickerProviderStateMixin
   final _service = FirestoreService();
   final Map<String, String> _userNames = {};
 
+  List<Color> _getGradient(int colorIndex) => CompetitionColors.gradient(colorIndex);
+
   void _loadNames(List<String> uids) async {
     final uniq = uids.toSet().where((u) => !_userNames.containsKey(u)).toList();
     if (uniq.isEmpty) return;
@@ -40,25 +41,23 @@ class _RankingPageState extends State<RankingPage> with TickerProviderStateMixin
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                children: [
-                  Text('الترتيب', style: AppTextStyles.pageTitle),
-                  const Spacer(),
-                  _buildFilterChip('هذا الأسبوع'),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text('منافسة المواعيد بين الأصدقاء',
-                style: GoogleFonts.amiri(fontSize: 14, color: AppColors.textSecondary)),
-              const SizedBox(height: 24),
+              if (widget.activeComp != null) ...[
+                _buildCompetitionBanner(),
+                const SizedBox(height: 32),
+              ],
+              if (widget.activeComp == null) ...[
+                _buildNoActiveBanner(),
+                const SizedBox(height: 24),
+              ],
               _RankingStream(
                 service: _service,
                 title: 'ترتيب العارضين',
-                subtitle: 'أكثر من عرض موعداً',
-                icon: Icons.present_to_all_rounded,
-                stream: _service.getPresenterRanking(competitionId: widget.activeComp?.id),
+                subtitle: '',
+                stream: widget.activeComp != null
+                    ? _service.getPresenterRanking(competitionId: widget.activeComp!.id)
+                    : Stream.value({}),
                 accentColor: AppColors.primary,
                 userNames: _userNames,
                 onNamesNeeded: _loadNames,
@@ -67,15 +66,16 @@ class _RankingPageState extends State<RankingPage> with TickerProviderStateMixin
               _RankingStream(
                 service: _service,
                 title: 'ترتيب المسمعين',
-                subtitle: 'أكثر من حضر موعداً',
-                icon: Icons.event_available_rounded,
-                stream: _service.getTesterRanking(competitionId: widget.activeComp?.id),
+                subtitle: '',
+                stream: widget.activeComp != null
+                    ? _service.getTesterRanking(competitionId: widget.activeComp!.id)
+                    : Stream.value({}),
                 accentColor: AppColors.primaryDark,
                 userNames: _userNames,
                 onNamesNeeded: _loadNames,
               ),
               const SizedBox(height: 32),
-              _buildPreviousRankings(),
+              _buildOldCompetitions(),
             ],
           ),
         ),
@@ -83,165 +83,526 @@ class _RankingPageState extends State<RankingPage> with TickerProviderStateMixin
     );
   }
 
-  Widget _buildFilterChip(String label) {
+  Widget _buildNoActiveBanner() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
       decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          colors: [AppColors.primary.withValues(alpha: 0.08), AppColors.primary.withValues(alpha: 0.02)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Column(
         children: [
-          Icon(Icons.date_range_rounded, size: 14, color: AppColors.primary),
-          const SizedBox(width: 6),
-          Text(label, style: GoogleFonts.amiri(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.primary)),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.primary.withValues(alpha: 0.1),
+            ),
+            child: Icon(Icons.access_time_rounded, size: 36, color: AppColors.primary.withValues(alpha: 0.6)),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'لا يوجد برنامج تسميع حالي',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.amiri(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildPreviousRankings() {
-    return StreamBuilder<List<RankingSnapshot>>(
-      stream: widget.compService.listenRankingsHistory(),
-      builder: (context, snapshot) {
-        final list = snapshot.data ?? [];
-        if (list.isEmpty) return const SizedBox.shrink();
+  // ── Competitive Banner ──────────────────────────
+  Widget _buildCompetitionBanner() {
+    final comp = widget.activeComp!;
+    final colors = _getGradient(comp.colorIndex);
+    final startStr = '${comp.startDate.day}/${comp.startDate.month}/${comp.startDate.year}';
+    final endStr = '${comp.endDate.day}/${comp.endDate.month}/${comp.endDate.year}';
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('السابقات', style: GoogleFonts.amiri(
-              fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-            const SizedBox(height: 12),
-            ...list.map((snap) => _HistoryCard(
-              snapshot: snap,
-              userNames: _userNames,
-              onNamesNeeded: _loadNames,
-            )),
-          ],
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [colors[0], colors[1]],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: colors[0].withValues(alpha: 0.4),
+            blurRadius: 30,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: colors[0].withValues(alpha: 0.15),
+            blurRadius: 60,
+            offset: const Offset(0, 24),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // Diagonal speed lines
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _DiagonalStripesPainter(color: Colors.white.withValues(alpha: 0.06)),
+            ),
+          ),
+          // Corner decorative circles
+          Positioned(top: -40, left: -40,
+            child: Container(width: 120, height: 120,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.05)))),
+          Positioned(bottom: -30, right: -30,
+            child: Container(width: 100, height: 100,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.04)))),
+          // Content
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Trophy with glow
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.15),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          blurRadius: 24,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Icon(Icons.emoji_events_rounded, size: 42, color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    comp.title,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.amiri(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.calendar_today_rounded, size: 15, color: Colors.white.withValues(alpha: 0.85)),
+                          const SizedBox(width: 8),
+                          Text(
+                            '$startStr — $endStr',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.inter(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Old Competitions as League Badges ────────────────
+  Widget _buildOldCompetitions() {
+    return StreamBuilder<List<CompetitionModel>>(
+      stream: widget.compService.listenCompetitions(),
+      builder: (context, compSnap) {
+        final allComps = compSnap.data ?? [];
+        final oldComps = allComps.where((c) => !c.isActive).toList();
+        if (oldComps.isEmpty) return const SizedBox.shrink();
+
+        return StreamBuilder<List<RankingSnapshot>>(
+          stream: widget.compService.listenRankingsHistory(),
+          builder: (context, rankSnap) {
+            final history = rankSnap.data ?? [];
+            final historyByCompId = <String, RankingSnapshot>{};
+            for (final h in history) {
+              historyByCompId.putIfAbsent(h.competitionId, () => h);
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  oldComps.length > 1 ? 'مسابقات سابقة' : 'مسابقة سابقة',
+                  style: GoogleFonts.amiri(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ...oldComps.map((comp) {
+                  final snapshot = historyByCompId[comp.id];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _LeagueBadge(
+                      competition: comp,
+                      snapshot: snapshot,
+                      gradientColors: _getGradient(comp.colorIndex),
+                      userNames: _userNames,
+                      onNamesNeeded: _loadNames,
+                    ),
+                  );
+                }),
+              ],
+            );
+          },
         );
       },
     );
   }
 }
 
-// ── History card widget ──────────────────────────────────────────
+// ── League Badge Widget ────────────────────────────────
 
-class _HistoryCard extends StatelessWidget {
-  final RankingSnapshot snapshot;
+class _LeagueBadge extends StatefulWidget {
+  final CompetitionModel competition;
+  final RankingSnapshot? snapshot;
+  final List<Color> gradientColors;
   final Map<String, String> userNames;
   final void Function(List<String>) onNamesNeeded;
 
-  const _HistoryCard({
+  const _LeagueBadge({
+    required this.competition,
     required this.snapshot,
+    required this.gradientColors,
     required this.userNames,
     required this.onNamesNeeded,
   });
 
-  String _formatDate(DateTime dt) => '${dt.day}/${dt.month}';
+  @override
+  State<_LeagueBadge> createState() => _LeagueBadgeState();
+}
+
+class _LeagueBadgeState extends State<_LeagueBadge> with SingleTickerProviderStateMixin {
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      duration: const Duration(milliseconds: 2000),
+      vsync: this,
+    )..repeat(reverse: true);
+    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.03).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  String _formatDate(DateTime dt) => '${dt.day}/${dt.month}/${dt.year}';
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        onTap: () => _showHistoryDialog(context),
-        borderRadius: BorderRadius.circular(16),
+    final comp = widget.competition;
+    final colors = widget.gradientColors;
+    final startStr = _formatDate(comp.startDate);
+    final endStr = _formatDate(comp.endDate);
+    final hasRanking = widget.snapshot != null;
+
+    return AnimatedBuilder(
+      animation: _pulseAnimation,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: hasRanking ? _pulseAnimation.value : 1.0,
+          child: child,
+        );
+      },
+      child: GestureDetector(
+        onTap: hasRanking ? () => _showHistoryDialog(context) : null,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.12)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.history_rounded, color: AppColors.primary, size: 20),
+            gradient: LinearGradient(
+              colors: [colors[0], colors[1]],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: colors[0].withValues(alpha: 0.35),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(snapshot.competitionTitle, style: GoogleFonts.amiri(
-                      fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${_formatDate(snapshot.startDate)} - ${_formatDate(snapshot.endDate)}',
-                      style: GoogleFonts.inter(
-                        fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
+              BoxShadow(
+                color: colors[0].withValues(alpha: 0.12),
+                blurRadius: 48,
+                offset: const Offset(0, 20),
               ),
-              Icon(Icons.chevron_left_rounded, color: AppColors.textSecondary),
             ],
           ),
+          child: Stack(
+            children: [
+              // Decorative circles
+              Positioned(
+                top: -30,
+                right: -30,
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.06),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: -20,
+                left: -20,
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.04),
+                  ),
+                ),
+              ),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Trophy icon with glow
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              blurRadius: 20,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Icon(
+                            Icons.emoji_events_rounded,
+                            size: 40,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // Competition title - large
+                      Text(
+                        comp.title,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.amiri(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // Date badge
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.calendar_today_rounded, size: 14, color: Colors.white.withValues(alpha: 0.9)),
+                              const SizedBox(width: 8),
+                              Text(
+                                '$startStr — $endStr',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (hasRanking) ...[
+                        const SizedBox(height: 16),
+                        Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.visibility_rounded, size: 14, color: Colors.white.withValues(alpha: 0.8)),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'اضغط لعرض التصنيف',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.amiri(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                ),
+              ),
+            ),
+          ],
         ),
+      ),
       ),
     );
   }
 
   void _showHistoryDialog(BuildContext context) {
+    final snapshot = widget.snapshot;
+    if (snapshot == null) return;
+
     final allUids = [
       ...snapshot.presenterRanking.keys,
       ...snapshot.testerRanking.keys,
     ];
-    onNamesNeeded(allUids);
+    widget.onNamesNeeded(allUids);
+
+    final colors = widget.gradientColors;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        height: MediaQuery.of(context).size.height * 0.75,
-        decoration: const BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        height: MediaQuery.of(context).size.height * 0.8,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [colors[0].withValues(alpha: 0.04), AppColors.background],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Center(
                   child: Container(
                     width: 40, height: 4,
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: AppColors.textSecondary.withValues(alpha: 0.3),
+                      color: colors[0].withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
-                Text(snapshot.competitionTitle, style: GoogleFonts.amiri(
-                  fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                const SizedBox(height: 20),
+                Center(
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    ),
+                    child: const Center(
+                      child: Icon(Icons.emoji_events_rounded, size: 32, color: Colors.white),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  snapshot.competitionTitle,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.amiri(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${_formatDate(snapshot.startDate)} — ${_formatDate(snapshot.endDate)}',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 24),
                 _RankingPodium(
                   data: snapshot.presenterRanking,
                   title: 'ترتيب العارضين',
-                  subtitle: 'أكثر من عرض موعداً',
-                  icon: Icons.present_to_all_rounded,
-                  accentColor: AppColors.primary,
-                  userNames: userNames,
+                  subtitle: '',
+                  accentColor: colors[0],
+                  userNames: widget.userNames,
                 ),
                 const SizedBox(height: 20),
                 _RankingPodium(
                   data: snapshot.testerRanking,
                   title: 'ترتيب المسمعين',
-                  subtitle: 'أكثر من حضر موعداً',
-                  icon: Icons.event_available_rounded,
-                  accentColor: AppColors.primaryDark,
-                  userNames: userNames,
+                  subtitle: '',
+                  accentColor: colors[0].withValues(alpha: 0.8),
+                  userNames: widget.userNames,
                 ),
               ],
             ),
@@ -252,13 +613,12 @@ class _HistoryCard extends StatelessWidget {
   }
 }
 
-// ── Shared ranking stream widget ─────────────────────────────────
+// ── Shared ranking stream widget ─────────────────────────
 
 class _RankingStream extends StatefulWidget {
   final FirestoreService service;
   final String title;
   final String subtitle;
-  final IconData icon;
   final Stream<Map<String, int>> stream;
   final Color accentColor;
   final Map<String, String> userNames;
@@ -268,7 +628,6 @@ class _RankingStream extends StatefulWidget {
     required this.service,
     required this.title,
     required this.subtitle,
-    required this.icon,
     required this.stream,
     required this.accentColor,
     required this.userNames,
@@ -286,66 +645,29 @@ class _RankingStreamState extends State<_RankingStream> {
       stream: widget.stream,
       builder: (context, snapshot) {
         final data = snapshot.data ?? {};
-        if (data.isEmpty) return _buildEmpty();
-
-        final sorted = data.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-        widget.onNamesNeeded(sorted.map((e) => e.key).toList());
+        if (data.isNotEmpty) {
+          final sorted = data.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+          widget.onNamesNeeded(sorted.map((e) => e.key).toList());
+        }
 
         return _RankingPodium(
           data: data,
           title: widget.title,
           subtitle: widget.subtitle,
-          icon: widget.icon,
           accentColor: widget.accentColor,
           userNames: widget.userNames,
         );
       },
     );
   }
-
-  Widget _buildEmpty() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: widget.accentColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(widget.icon, size: 20, color: widget.accentColor.withValues(alpha: 0.5)),
-              ),
-              const SizedBox(width: 10),
-              Text(widget.title, style: GoogleFonts.amiri(
-                fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text('لا توجد مواعيد مؤكدة بعد', style: GoogleFonts.amiri(
-            fontSize: 13, color: AppColors.textSecondary)),
-        ],
-      ),
-    );
-  }
 }
 
-// ── Reusable podium widget ───────────────────────────────────────
+// ── Reusable podium widget ───────────────────────────────
 
 class _RankingPodium extends StatelessWidget {
   final Map<String, int> data;
   final String title;
   final String subtitle;
-  final IconData icon;
   final Color accentColor;
   final Map<String, String> userNames;
 
@@ -353,75 +675,78 @@ class _RankingPodium extends StatelessWidget {
     required this.data,
     required this.title,
     required this.subtitle,
-    required this.icon,
     required this.accentColor,
     required this.userNames,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (data.isEmpty) return const SizedBox.shrink();
-
     final sorted = data.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    final maxVal = sorted.first.value;
+    final maxVal = sorted.isNotEmpty ? sorted.first.value : 0;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [accentColor.withValues(alpha: 0.06), AppColors.surface],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: accentColor.withValues(alpha: 0.12)),
+        boxShadow: [
+          BoxShadow(
+            color: accentColor.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [accentColor.withValues(alpha: 0.08), accentColor.withValues(alpha: 0.02)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: Center(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(icon, size: 16, color: accentColor),
-                  ),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: GoogleFonts.amiri(
-                        fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                      Text(subtitle, style: GoogleFonts.inter(
-                        fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
-                    ],
-                  ),
+                  Text(title, textAlign: TextAlign.center, style: GoogleFonts.amiri(
+                    fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                  const SizedBox(height: 1),
+                  Text(subtitle, style: GoogleFonts.inter(
+                    fontSize: 11, fontWeight: FontWeight.w400, color: AppColors.textSecondary)),
                 ],
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 20),
-          SizedBox(
-            height: 240,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: sorted.length,
-              itemBuilder: (context, i) {
-                final rank = i + 1;
-                final scale = rank == 1 ? 1.0 : rank == 2 ? 0.8 : rank == 3 ? 0.7 : 0.55;
-                return SizedBox(
-                  width: rank == 1 ? 76 : 64,
-                  height: 220,
-                  child: _buildPodiumCard(sorted[i], rank, maxVal, scale),
-                );
-              },
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            child: SizedBox(
+              height: 240,
+              child: sorted.isNotEmpty
+                  ? ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      reverse: true,
+                      itemCount: sorted.length,
+                      itemBuilder: (context, i) {
+                        final rank = i + 1;
+                        final scale = rank == 1 ? 1.0 : rank == 2 ? 0.8 : rank == 3 ? 0.7 : 0.55;
+                        return SizedBox(
+                          width: rank == 1 ? 76 : 64,
+                          height: 220,
+                          child: _buildPodiumCard(sorted[i], rank, maxVal, scale),
+                        );
+                      },
+                    )
+                  : Center(
+                      child: Text('بانتظار بدء التسجيل', style: GoogleFonts.amiri(
+                        fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    ),
             ),
           ),
         ],
@@ -506,4 +831,34 @@ class _RankingPodium extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DiagonalStripesPainter extends CustomPainter {
+  final Color color;
+
+  _DiagonalStripesPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5;
+    const spacing = 28.0;
+    final angle = 0.4;
+    final extended = size.width + size.height;
+    double start = -extended;
+    while (start < extended) {
+      final x = start;
+      final y = start * angle;
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x + size.height * 0.3, y + size.height * 0.3),
+        paint,
+      );
+      start += spacing;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

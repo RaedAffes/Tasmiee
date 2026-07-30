@@ -11,7 +11,7 @@ class CalendarPreview extends StatelessWidget {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 380),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
@@ -32,17 +32,16 @@ class CalendarPreview extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(),
-          const SizedBox(height: 8),
           _buildWeekDays(),
-          const SizedBox(height: 4),
+          const SizedBox(height: 1),
           _buildCalendarGrid(),
-          const SizedBox(height: 8),
+          const SizedBox(height: 2),
           _buildDivider(),
-          const SizedBox(height: 8),
+          const SizedBox(height: 2),
           _buildAvailableSlotsLabel(),
-          const SizedBox(height: 6),
+          const SizedBox(height: 2),
           _buildTimeSlots(),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           _buildConfirmButton(),
         ],
       ),
@@ -113,11 +112,8 @@ class CalendarPreview extends StatelessWidget {
     final rows = <Widget>[];
     for (var i = 0; i < cells.length; i += 7) {
       rows.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 1),
-          child: Row(
-            children: cells.sublist(i, i + 7).map((c) => Expanded(child: c)).toList(),
-          ),
+        Row(
+          children: cells.sublist(i, i + 7).map((c) => Expanded(child: c)).toList(),
         ),
       );
     }
@@ -143,9 +139,9 @@ class CalendarPreview extends StatelessWidget {
             borderRadius: BorderRadius.circular(3),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         Text('متاح', style: AppTextStyles.label),
-        const SizedBox(width: 16),
+        const SizedBox(width: 10),
         Container(
           width: 10,
           height: 10,
@@ -154,9 +150,9 @@ class CalendarPreview extends StatelessWidget {
             borderRadius: BorderRadius.circular(3),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         Text('مختار', style: AppTextStyles.label),
-        const SizedBox(width: 16),
+        const SizedBox(width: 10),
         Container(
           width: 10,
           height: 10,
@@ -175,11 +171,11 @@ class CalendarPreview extends StatelessWidget {
     return Row(
       children: [
         _TimeSlot(time: '09:00', available: true),
-        const SizedBox(width: 10),
+        const SizedBox(width: 4),
         _TimeSlot(time: '10:30', available: true, selected: true),
-        const SizedBox(width: 10),
+        const SizedBox(width: 4),
         _TimeSlot(time: '13:00', available: true),
-        const SizedBox(width: 10),
+        const SizedBox(width: 4),
         _TimeSlot(time: '15:00', available: false),
       ],
     );
@@ -188,14 +184,14 @@ class CalendarPreview extends StatelessWidget {
   Widget _buildConfirmButton() {
     return SizedBox(
       width: double.infinity,
-      height: 40,
+      height: 30,
       child: ElevatedButton(
         onPressed: null,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primaryLight.withValues(alpha: 0.5),
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.textPrimary,
           disabledBackgroundColor: AppColors.primaryLight.withValues(alpha: 0.5),
-          disabledForegroundColor: Colors.white,
+          disabledForegroundColor: AppColors.textPrimary,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -206,7 +202,7 @@ class CalendarPreview extends StatelessWidget {
           style: GoogleFonts.inter(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
         ),
       ),
@@ -222,8 +218,8 @@ class _NavArrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 32,
-      height: 32,
+      width: 28,
+      height: 28,
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(8),
@@ -262,8 +258,8 @@ class _CalendarDay extends StatelessWidget {
 
     return Center(
       child: Container(
-        width: 28,
-        height: 28,
+        width: 22,
+        height: 22,
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(10),
@@ -311,12 +307,12 @@ class _TimeSlot extends StatelessWidget {
     final textColor = !available
         ? AppColors.textSecondary
         : selected
-            ? AppColors.primaryDark
+            ? AppColors.textSecondary
             : AppColors.textPrimary;
 
     return Expanded(
       child: Container(
-        height: 30,
+        height: 24,
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(10),
@@ -325,7 +321,7 @@ class _TimeSlot extends StatelessWidget {
           child: Text(
             time,
             style: GoogleFonts.inter(
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               color: textColor,
             ),

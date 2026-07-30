@@ -13,13 +13,17 @@ class AuthService {
     final ref = _db.collection('users').doc(user.uid);
     final existing = await ref.get();
     final displayName = name ?? user.displayName ?? (user.email?.split('@').first ?? 'مستخدم');
+    final now = FieldValue.serverTimestamp();
     if (!existing.exists) {
       await ref.set({
         'name': displayName,
         'email': user.email ?? '',
         'role': 'user',
-        'createdAt': FieldValue.serverTimestamp(),
+        'createdAt': now,
+        'lastSignIn': now,
       });
+    } else {
+      await ref.update({'lastSignIn': now});
     }
   }
 

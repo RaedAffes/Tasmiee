@@ -33,8 +33,18 @@ class CompetitionService {
     });
   }
 
-  Future<void> setUserRole(String uid, String role) async {
-    await _db.collection('users').doc(uid).set({'role': role}, SetOptions(merge: true));
+  Future<void> setUserRole(String uid, String role, {String? promotedBy}) async {
+    final updates = <String, dynamic>{'role': role};
+    if (role == 'admin' && promotedBy != null) {
+      updates['promotedBy'] = promotedBy;
+    } else if (role != 'admin') {
+      updates['promotedBy'] = FieldValue.delete();
+    }
+    await _db.collection('users').doc(uid).set(updates, SetOptions(merge: true));
+  }
+
+  Future<void> removeUser(String uid) async {
+    await _db.collection('users').doc(uid).delete();
   }
 
   Future<void> migrateRoles() async {
@@ -121,14 +131,26 @@ class CompetitionService {
   }) async {
     final service = FirestoreService();
 
-    final currentPresenter = await service.getPresenterRankingOnce();
-    final currentTester = await service.getTesterRankingOnce();
     final oldActive = await getActiveCompetition();
+
+    final currentPresenter = await service.getPresenterRankingOnce(
+      competitionId: oldActive?.id,
+    );
+    final currentTester = await service.getTesterRankingOnce(
+      competitionId: oldActive?.id,
+    );
 
     if (oldActive != null) {
       await _saveRankingSnapshot(oldActive, currentPresenter, currentTester);
       await _competitions.doc(oldActive.id).update({'isActive': false});
     }
+
+    final allComps = await _competitions.orderBy('createdAt', descending: true).get();
+    final usedIndices = allComps.docs
+        .map((d) => (d.data() as Map<String, dynamic>)['colorIndex'] as int? ??
+            (d.id.hashCode.abs() % CompetitionColors.length))
+        .toList();
+    final colorIndex = CompetitionColors.nextAvailableIndex(usedIndices);
 
     await _competitions.add(CompetitionModel(
       id: '',
@@ -138,6 +160,7 @@ class CompetitionService {
       deadline: deadline,
       isActive: true,
       createdAt: DateTime.now(),
+      colorIndex: colorIndex,
     ).toMap());
   }
 
@@ -167,8 +190,8 @@ class CompetitionService {
     final comp = CompetitionModel.fromFirestore(doc);
 
     final service = FirestoreService();
-    final presenter = await service.getPresenterRankingOnce();
-    final tester = await service.getTesterRankingOnce();
+    final presenter = await service.getPresenterRankingOnce(competitionId: comp.id);
+    final tester = await service.getTesterRankingOnce(competitionId: comp.id);
 
     await _saveRankingSnapshot(comp, presenter, tester);
     await _competitions.doc(id).update({'isActive': false});
@@ -188,12 +211,45 @@ class CompetitionService {
       presenterRanking: presenterRanking,
       testerRanking: testerRanking,
       savedAt: DateTime.now(),
+      colorIndex: comp.colorIndex,
     ).toMap());
   }
 
   Stream<List<RankingSnapshot>> listenRankingsHistory() {
     return _rankingsHistory.orderBy('savedAt', descending: true).snapshots().map(
       (snap) => snap.docs.map((d) => RankingSnapshot.fromFirestore(d)).toList(),
+    );
+  }
+
+  // ── Competition lifecycle ─────────────────────────────────────────
+
+  Future<void> endCurrentAndStartNext({
+    required String currentCompetitionId,
+    required String newCompetitionTitle,
+    DateTime? newStartDate,
+    DateTime? newEndDate,
+    DateTime? newDeadline,
+  }) async {
+    final service = FirestoreService();
+    
+    final currentCompetition = await getActiveCompetition();
+    if (currentCompetition == null) return;
+    
+    final presenterRanking = await service.getPresenterRankingOnce();
+    final testerRanking = await service.getTesterRankingOnce();
+    
+    await _saveRankingSnapshot(currentCompetition, presenterRanking, testerRanking);
+    await toggleCompetition(currentCompetitionId, false);
+    
+    final startDate = newStartDate ?? DateTime.now();
+    final endDate = newEndDate ?? startDate.add(const Duration(days: 7));
+    final deadline = newDeadline ?? endDate;
+    
+    await createCompetition(
+      title: newCompetitionTitle,
+      startDate: startDate,
+      endDate: endDate,
+      deadline: deadline,
     );
   }
 }

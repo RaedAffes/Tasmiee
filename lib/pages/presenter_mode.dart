@@ -11,8 +11,15 @@ import '../widgets/paper_calendar.dart';
 
 class PresenterMode extends StatefulWidget {
   final CompetitionModel? activeComp;
+  final DateTime weekStart;
+  final ValueChanged<DateTime>? onWeekChanged;
 
-  const PresenterMode({super.key, this.activeComp});
+  const PresenterMode({
+    super.key,
+    this.activeComp,
+    required this.weekStart,
+    this.onWeekChanged,
+  });
 
   @override
   State<PresenterMode> createState() => _PresenterModeState();
@@ -21,21 +28,9 @@ class PresenterMode extends StatefulWidget {
 class _PresenterModeState extends State<PresenterMode> {
   final _service = FirestoreService();
   final _auth = FirebaseAuth.instance;
-  late DateTime _weekStart;
   List<ScheduleModel> _schedules = [];
   Map<String, String> _userNames = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _weekStart = _getWeekStart(DateTime.now());
-  }
-
-  DateTime _getWeekStart(DateTime date) {
-    final d = date.toUtc();
-    final weekday = d.weekday;
-    return DateTime.utc(d.year, d.month, d.day - (weekday - 1));
-  }
+  bool _loadingNames = true;
 
   bool get _canSchedule => widget.activeComp?.isActive == true;
 
@@ -45,9 +40,20 @@ class _PresenterModeState extends State<PresenterMode> {
       if (s.bookedBy != null) uids.add(s.bookedBy!);
       uids.add(s.userId);
     }
-    if (uids.isEmpty) return;
-    final names = await _service.getUserNames(uids.toList());
-    if (mounted) setState(() => _userNames = names);
+    if (uids.isEmpty) {
+      if (mounted && _loadingNames) setState(() => _loadingNames = false);
+      return;
+    }
+    final missing = uids.where((u) => !_userNames.containsKey(u)).toList();
+    if (missing.isEmpty) {
+      if (mounted && _loadingNames) setState(() => _loadingNames = false);
+      return;
+    }
+    final names = await _service.getUserNames(missing);
+    if (mounted) setState(() {
+      _userNames.addAll(names);
+      _loadingNames = false;
+    });
   }
 
   @override
@@ -60,7 +66,14 @@ class _PresenterModeState extends State<PresenterMode> {
             _buildHeader(),
             Expanded(
               child: StreamBuilder<List<ScheduleModel>>(
-                stream: _service.listenToSchedules(_weekStart),
+                stream: _service.listenToSchedules(widget.weekStart).timeout(
+                  const Duration(seconds: 15),
+                  onTimeout: (sink) {
+                    _service.getSchedulesOnce(widget.weekStart).then((list) {
+                      sink.add(list);
+                    });
+                  },
+                ),
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
                     return Center(
@@ -83,8 +96,11 @@ class _PresenterModeState extends State<PresenterMode> {
                   }
                   _schedules = snapshot.data ?? [];
                   _loadUserNames();
+                  if (_loadingNames) {
+                    return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+                  }
                   return ScheduleCalendar(
-                    weekStart: _weekStart,
+                    weekStart: widget.weekStart,
                     schedules: _schedules,
                     currentUserId: _auth.currentUser!.uid,
                     userNames: _userNames,
@@ -131,19 +147,20 @@ class _PresenterModeState extends State<PresenterMode> {
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primary.withValues(alpha: 0.85)],
+          colors: CompetitionColors.gradient(comp.colorIndex),
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
-          BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 20, offset: const Offset(0, 8)),
+          BoxShadow(color: CompetitionColors.gradient(comp.colorIndex).first.withValues(alpha: 0.35), blurRadius: 20, offset: const Offset(0, 8)),
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
@@ -154,29 +171,34 @@ class _PresenterModeState extends State<PresenterMode> {
                 child: Icon(Icons.emoji_events_rounded, size: 22, color: Colors.white),
               ),
               const SizedBox(width: 12),
-              Expanded(
+              Flexible(
                 child: Text(comp.title,
+                  textAlign: TextAlign.center,
                   style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white, height: 1.3),
                   maxLines: 2, overflow: TextOverflow.ellipsis),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.date_range_rounded, size: 16, color: Colors.white.withValues(alpha: 0.9)),
-                const SizedBox(width: 8),
-                Text(
-                  '${start.day} ${monthsAr[start.month - 1]} ${start.year} — ${end.day} ${monthsAr[end.month - 1]} ${end.year}',
-                  style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
-                ),
-              ],
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.date_range_rounded, size: 16, color: Colors.white.withValues(alpha: 0.9)),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${start.day} ${monthsAr[start.month - 1]} ${start.year} — ${end.day} ${monthsAr[end.month - 1]} ${end.year}',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -185,13 +207,24 @@ class _PresenterModeState extends State<PresenterMode> {
   }
 
   void _onWeekChanged(DateTime weekStart) {
-    setState(() => _weekStart = weekStart);
+    widget.onWeekChanged?.call(weekStart);
   }
 
   void _onBoxTap(DateTime date, String time, String classroom) {
     if (!_canSchedule) {
       PremiumSnackbar.show(context, 'التسجيل غير متاح حالياً، انتظر بدء المسابقة', isError: true);
       return;
+    }
+
+    final comp = widget.activeComp;
+    if (comp != null) {
+      final day = DateTime(date.year, date.month, date.day);
+      final startDay = DateTime(comp.startDate.year, comp.startDate.month, comp.startDate.day);
+      final endDay = DateTime(comp.endDate.year, comp.endDate.month, comp.endDate.day);
+      if (day.isBefore(startDay) || day.isAfter(endDay)) {
+        PremiumSnackbar.show(context, 'يمكنك الحجز فقط في الفترة المحددة في المسابقة', isError: true);
+        return;
+      }
     }
 
     final uid = _auth.currentUser!.uid;

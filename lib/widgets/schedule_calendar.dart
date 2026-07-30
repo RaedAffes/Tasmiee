@@ -338,6 +338,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
     String? subtitleText;
     Color? subtitleColor;
     bool interactive = true;
+    String? footerText;
 
     final blocked = schedules.where((s) => s.status == ScheduleStatus.blocked).toList();
     if (blocked.isNotEmpty) {
@@ -352,17 +353,18 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
           borderColor = AppColors.confirmedGreen;
           icon = Icons.person_rounded;
           iconColor = AppColors.confirmedGreen;
-          final myName = widget.userNames[uid] ?? 'أنت';
+          final presenterName = widget.userNames[s.userId] ?? s.userId;
           final testerName = widget.userNames[s.bookedBy] ?? s.bookedBy!;
-          subtitleText = '$myName / $testerName محجوز';
+          subtitleText = '$presenterName / $testerName محجوزة';
           subtitleColor = AppColors.confirmedGreen;
+          footerText = 'موكد';
           interactive = false;
         } else {
           bgColor = AppColors.pendingOrangeLight;
           borderColor = AppColors.pendingOrange;
           icon = Icons.check_circle_rounded;
           iconColor = AppColors.pendingOrange;
-          subtitleText = 'متاح هذا الوقت ${widget.userNames[uid] ?? "أنت"}';
+          subtitleText = 'أنت من حجزت هذا الوقت';
           subtitleColor = AppColors.pendingOrange;
         }
       } else if (otherSchedules.isNotEmpty) {
@@ -375,8 +377,9 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
           iconColor = AppColors.confirmedGreen;
           final presenterName = widget.userNames[s.userId] ?? s.userId;
           final testerName = widget.userNames[s.bookedBy] ?? s.bookedBy!;
-          subtitleText = '$presenterName / $testerName محجوز';
+          subtitleText = '$presenterName / $testerName محجوزة';
           subtitleColor = AppColors.confirmedGreen;
+          footerText = 'موكد';
           interactive = false;
         } else if (classroom != 'أونلاين') {
           final s = otherSchedules.first;
@@ -393,11 +396,13 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
             borderColor = AppColors.border;
             icon = Icons.people_rounded;
             iconColor = AppColors.textSecondary;
+            footerText = 'متاح';
           } else {
             bgColor = AppColors.background;
             borderColor = AppColors.border;
             icon = Icons.add_rounded;
             iconColor = AppColors.textSecondary;
+            footerText = 'متاح';
           }
         }
       } else {
@@ -405,6 +410,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         borderColor = AppColors.border;
         icon = Icons.add_rounded;
         iconColor = AppColors.textSecondary;
+        footerText = 'متاح';
       }
     } else {
       final myOwnSchedule = schedules.where((s) => s.userId == uid && s.status == ScheduleStatus.available).toList();
@@ -413,24 +419,22 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
 
       if (myBooking.isNotEmpty) {
         final s = myBooking.first;
+        final presenterName = widget.userNames[s.userId] ?? s.userId;
+        final myName = widget.userNames[uid] ?? 'أنت';
         bgColor = AppColors.confirmedGreenLight;
         borderColor = AppColors.confirmedGreen;
         icon = Icons.person_rounded;
         iconColor = AppColors.confirmedGreen;
-        final presenterName = widget.userNames[s.userId] ?? s.userId;
-        final myName = widget.userNames[uid] ?? 'أنت';
-        subtitleText = '$presenterName / $myName محجوز';
+        subtitleText = '$presenterName / $myName محجوزة';
         subtitleColor = AppColors.confirmedGreen;
+        footerText = 'موكد';
       } else if (available.isNotEmpty) {
         bgColor = AppColors.pendingOrangeLight;
         borderColor = AppColors.pendingOrange;
         icon = Icons.add_circle_outline_rounded;
         iconColor = AppColors.pendingOrange;
-        if (classroom == 'أونلاين' && available.length > 1) {
-          subtitleText = '${available.length} متاح';
-        } else {
-          subtitleText = 'متاح هذا الوقت ${widget.userNames[available.first.userId] ?? "عارض"}';
-        }
+        final firstName = widget.userNames[available.first.userId] ?? available.first.userId;
+        subtitleText = firstName;
         subtitleColor = AppColors.pendingOrange;
       } else if (myOwnSchedule.isNotEmpty) {
         bgColor = AppColors.pendingOrangeLight;
@@ -439,27 +443,29 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         iconColor = AppColors.pendingOrange;
         subtitleText = 'أنت حجزت هذا الوقت';
         subtitleColor = AppColors.pendingOrange;
-      } else if (bookedByOther.isNotEmpty) {
-        final s = bookedByOther.first;
-        bgColor = AppColors.confirmedGreenLight;
-        borderColor = AppColors.confirmedGreen;
-        icon = Icons.lock_rounded;
-        iconColor = AppColors.confirmedGreen;
-        final presenterName = widget.userNames[s.userId] ?? s.userId;
-        final testerName = widget.userNames[s.bookedBy] ?? s.bookedBy!;
-        subtitleText = '$presenterName / $testerName محجوز';
-        subtitleColor = AppColors.confirmedGreen;
-        interactive = false;
-      } else {
-        bgColor = AppColors.background;
-        borderColor = AppColors.border.withValues(alpha: 0.4);
-        icon = Icons.block_rounded;
-        iconColor = AppColors.textDisabled;
-        subtitleText = 'لا يوجد';
-        subtitleColor = AppColors.textDisabled;
-        interactive = false;
-      }
-    }
+        } else if (bookedByOther.isNotEmpty) {
+          final s = bookedByOther.first;
+          final presenterName = widget.userNames[s.userId] ?? s.userId;
+          final bookerName = widget.userNames[s.bookedBy] ?? s.bookedBy!;
+          bgColor = AppColors.confirmedGreenLight;
+          borderColor = AppColors.confirmedGreen;
+          icon = Icons.lock_rounded;
+          iconColor = AppColors.confirmedGreen;
+          subtitleText = '$presenterName / $bookerName محجوزة';
+          subtitleColor = AppColors.confirmedGreen;
+          footerText = 'موكد';
+          interactive = false;
+       } else {
+          bgColor = AppColors.background;
+          borderColor = AppColors.border.withValues(alpha: 0.4);
+          icon = Icons.block_rounded;
+          iconColor = AppColors.textDisabled;
+           subtitleText = null;
+           subtitleColor = AppColors.textDisabled;
+           footerText = 'لا يوجد';
+           interactive = false;
+        }
+     }
 
     final footerBg = _footerColor(bgColor);
     final showBorder = interactive ? borderColor : borderColor.withValues(alpha: 0.5);
@@ -538,7 +544,13 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(subtitleText != null ? 'مؤكد' : 'متاح',
+                  Text(
+                    footerText ??
+                        (bgColor == AppColors.confirmedGreenLight
+                            ? 'موكد'
+                            : bgColor == AppColors.pendingOrangeLight
+                                ? 'بالانتظار'
+                                : ''),
                     style: GoogleFonts.amiri(
                       fontSize: 11, fontWeight: FontWeight.w600,
                       color: iconColor,

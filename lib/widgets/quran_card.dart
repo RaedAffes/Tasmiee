@@ -21,7 +21,7 @@ class QuranCard extends StatelessWidget {
             offset: const Offset(0, 20),
           ),
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.05),
+            color: const Color(0xFF5E8C61).withValues(alpha: 0.05),
             blurRadius: 60,
             offset: const Offset(0, 10),
           ),
@@ -40,7 +40,7 @@ class QuranCard extends StatelessWidget {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -48,7 +48,7 @@ class QuranCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.primaryLight.withValues(alpha: 0.2),
+              color: const Color(0xFF5E8C61).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -56,7 +56,7 @@ class QuranCard extends StatelessWidget {
               style: GoogleFonts.inter(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: const Color(0xFF5E8C61),
               ),
             ),
           ),
@@ -70,12 +70,12 @@ class QuranCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Container(
         width: double.infinity,
-        constraints: const BoxConstraints(minHeight: 140, maxHeight: 200),
+        constraints: const BoxConstraints(minHeight: 100, maxHeight: 160),
         decoration: BoxDecoration(
           color: const Color(0xFFFFFDF5),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.2),
+            color: const Color(0xFF5E8C61).withValues(alpha: 0.2),
             width: 2,
           ),
         ),
@@ -84,18 +84,18 @@ class QuranCard extends StatelessWidget {
           child: CustomPaint(
             painter: _QuranPagePainter(),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(8),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _buildOrnamentTop(),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   _buildSurahName(),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   _buildBismillah(),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   Expanded(child: _buildVerseText()),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   _buildPageNumber(),
                 ],
               ),
@@ -111,7 +111,7 @@ class QuranCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
+          colors: [const Color(0xFF5E8C61), const Color(0xFF4A7A4F)],
         ),
         borderRadius: BorderRadius.circular(20),
       ),
@@ -148,7 +148,7 @@ class QuranCard extends StatelessWidget {
       style: GoogleFonts.amiri(
         fontSize: 16,
         fontWeight: FontWeight.w700,
-        color: AppColors.primaryDark,
+        color: const Color(0xFF5E8C61),
         height: 1.8,
       ),
     );
@@ -217,7 +217,7 @@ class QuranCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           decoration: BoxDecoration(
             border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.3),
+              color: const Color(0xFF5E8C61).withValues(alpha: 0.3),
             ),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -226,7 +226,7 @@ class QuranCard extends StatelessWidget {
             style: GoogleFonts.amiri(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: const Color(0xFF5E8C61),
             ),
           ),
         ),
@@ -236,7 +236,7 @@ class QuranCard extends StatelessWidget {
 
   Widget _buildFooter() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       child: Row(
         children: [
           _FeedbackChip(

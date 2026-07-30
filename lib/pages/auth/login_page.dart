@@ -58,9 +58,10 @@ class _NavBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const AppLogo(size: 32),
-          const SizedBox(width: 10),
+          const Spacer(),
           Text('Tasmiee', style: GoogleFonts.amiri(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          const SizedBox(width: 10),
+          const AppLogo(size: 32),
         ],
       ),
     );

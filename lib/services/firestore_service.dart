@@ -4,14 +4,14 @@ import '../models/schedule_model.dart';
 class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  CollectionReference get _schedules => _db.collection('schedules');
+  CollectionReference get schedules => _db.collection('schedules');
   CollectionReference get _bookings => _db.collection('bookings');
 
   // ── Schedules ──────────────────────────────────────────────────
 
   Stream<List<ScheduleModel>> listenToSchedules(DateTime weekStart) {
     final weekEnd = weekStart.add(const Duration(days: 7));
-    return _schedules
+    return schedules
         .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(weekStart))
         .where('date', isLessThan: Timestamp.fromDate(weekEnd))
         .snapshots()
@@ -19,26 +19,35 @@ class FirestoreService {
             snap.docs.map((d) => ScheduleModel.fromFirestore(d)).toList());
   }
 
+  Future<List<ScheduleModel>> getSchedulesOnce(DateTime weekStart) async {
+    final weekEnd = weekStart.add(const Duration(days: 7));
+    final snap = await schedules
+        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(weekStart))
+        .where('date', isLessThan: Timestamp.fromDate(weekEnd))
+        .get();
+    return snap.docs.map((d) => ScheduleModel.fromFirestore(d)).toList();
+  }
+
   Future<void> addSchedule(ScheduleModel schedule) async {
-    await _schedules.add(schedule.toMap());
+    await schedules.add(schedule.toMap());
   }
 
   Future<void> updateScheduleStatus(
       String scheduleId, ScheduleStatus status) async {
-    await _schedules.doc(scheduleId).update({'status': status.index});
+    await schedules.doc(scheduleId).update({'status': status.index});
   }
 
   Future<void> cancelSchedule(String scheduleId) async {
-    await _schedules.doc(scheduleId).delete();
+    await schedules.doc(scheduleId).delete();
   }
 
   // ── Booking ────────────────────────────────────────────────────
 
   Future<void> requestBooking(String scheduleId, String testerId) async {
-    await _schedules.doc(scheduleId).update({
-      'status': ScheduleStatus.confirmed.index,
-      'bookedBy': testerId,
-    });
+await schedules.doc(scheduleId).update({
+          'status': ScheduleStatus.confirmed.index,
+          'bookedBy': testerId,
+        });
     await _bookings.add({
       'scheduleId': scheduleId,
       'testerId': testerId,
@@ -48,10 +57,10 @@ class FirestoreService {
   }
 
   Future<void> cancelBooking(String scheduleId) async {
-    await _schedules.doc(scheduleId).update({
-      'status': ScheduleStatus.available.index,
-      'bookedBy': null,
-    });
+await schedules.doc(scheduleId).update({
+          'status': ScheduleStatus.available.index,
+          'bookedBy': null,
+        });
     final snap = await _bookings
         .where('scheduleId', isEqualTo: scheduleId)
         .where('status', isEqualTo: 0)
@@ -71,21 +80,24 @@ class FirestoreService {
     required String adminId,
     String? reason,
   }) async {
-    final existing = await _schedules
-        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(DateTime(date.year, date.month, date.day)))
-        .where('date', isLessThan: Timestamp.fromDate(DateTime(date.year, date.month, date.day + 1)))
-        .where('startTime', isEqualTo: startTime)
-        .where('classroom', isEqualTo: classroom)
+    final startOfDay = DateTime(date.year, date.month, date.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final snap = await schedules
+        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+        .where('date', isLessThan: Timestamp.fromDate(endOfDay))
         .get();
 
-    for (final doc in existing.docs) {
-      await doc.reference.delete();
+    for (final doc in snap.docs) {
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['startTime'] == startTime && data['classroom'] == classroom) {
+        await doc.reference.delete();
+      }
     }
 
-    await _schedules.add(ScheduleModel(
+    await schedules.add(ScheduleModel(
       id: '',
       userId: adminId,
-      date: date,
+      date: startOfDay,
       startTime: startTime,
       endTime: endTime,
       classroom: classroom,
@@ -96,28 +108,37 @@ class FirestoreService {
   }
 
   Future<void> unblockSlot(DateTime date, String startTime, String classroom) async {
-    final snap = await _schedules
-        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(DateTime(date.year, date.month, date.day)))
-        .where('date', isLessThan: Timestamp.fromDate(DateTime(date.year, date.month, date.day + 1)))
-        .where('startTime', isEqualTo: startTime)
-        .where('classroom', isEqualTo: classroom)
-        .where('status', isEqualTo: ScheduleStatus.blocked.index)
+    final startOfDay = DateTime(date.year, date.month, date.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final snap = await schedules
+        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+        .where('date', isLessThan: Timestamp.fromDate(endOfDay))
         .get();
+
     for (final doc in snap.docs) {
-      await doc.reference.delete();
+      final data = doc.data() as Map<String, dynamic>;
+      if (data['startTime'] == startTime &&
+          data['classroom'] == classroom &&
+          data['status'] == ScheduleStatus.blocked.index) {
+        await doc.reference.delete();
+      }
     }
   }
 
   Future<bool> isSlotBlocked(DateTime date, String startTime, String classroom) async {
-    final snap = await _schedules
-        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(DateTime(date.year, date.month, date.day)))
-        .where('date', isLessThan: Timestamp.fromDate(DateTime(date.year, date.month, date.day + 1)))
-        .where('startTime', isEqualTo: startTime)
-        .where('classroom', isEqualTo: classroom)
-        .where('status', isEqualTo: ScheduleStatus.blocked.index)
-        .limit(1)
+    final startOfDay = DateTime(date.year, date.month, date.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final snap = await schedules
+        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+        .where('date', isLessThan: Timestamp.fromDate(endOfDay))
         .get();
-    return snap.docs.isNotEmpty;
+
+    return snap.docs.any((doc) {
+      final data = doc.data() as Map<String, dynamic>;
+      return data['startTime'] == startTime &&
+          data['classroom'] == classroom &&
+          data['status'] == ScheduleStatus.blocked.index;
+    });
   }
 
   // ── Ranking ────────────────────────────────────────────────────
@@ -151,7 +172,7 @@ class FirestoreService {
   }
 
   Stream<Map<String, int>> getPresenterRanking({String? competitionId}) {
-    Query query = _schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
+    Query query = schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
     if (competitionId != null) {
       query = query.where('competitionId', isEqualTo: competitionId);
     }
@@ -159,7 +180,7 @@ class FirestoreService {
   }
 
   Stream<Map<String, int>> getTesterRanking({String? competitionId}) {
-    Query query = _schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
+    Query query = schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
     if (competitionId != null) {
       query = query.where('competitionId', isEqualTo: competitionId);
     }
@@ -167,7 +188,7 @@ class FirestoreService {
   }
 
   Future<Map<String, int>> getPresenterRankingOnce({String? competitionId}) async {
-    Query query = _schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
+    Query query = schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
     if (competitionId != null) {
       query = query.where('competitionId', isEqualTo: competitionId);
     }
@@ -176,7 +197,7 @@ class FirestoreService {
   }
 
   Future<Map<String, int>> getTesterRankingOnce({String? competitionId}) async {
-    Query query = _schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
+    Query query = schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
     if (competitionId != null) {
       query = query.where('competitionId', isEqualTo: competitionId);
     }

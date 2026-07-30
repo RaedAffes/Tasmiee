@@ -8,83 +8,127 @@ class AppTextStyles {
   static TextStyle get _baseAmiri => GoogleFonts.amiri();
   static TextStyle get _baseInter => GoogleFonts.inter();
 
-  // Titles
-  static TextStyle pageTitle = _baseAmiri.copyWith(
-    fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.textPrimary,
+  // ── Page Title: 30, Bold ───────────────────────────────────
+  static TextStyle get pageTitle => _baseAmiri.copyWith(
+    fontSize: 30,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+    letterSpacing: -0.5,
   );
 
-  static TextStyle sectionTitle = _baseAmiri.copyWith(
-    fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary,
+  // ── Section Title: 18, SemiBold ────────────────────────────
+  static TextStyle get sectionTitle => _baseAmiri.copyWith(
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
   );
 
-  static TextStyle cardTitle = _baseAmiri.copyWith(
-    fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary,
+  // ── Card Title: 16, Medium ─────────────────────────────────
+  static TextStyle get cardTitle => _baseAmiri.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
   );
 
-  // Body
-  static TextStyle body = _baseInter.copyWith(
-    fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.textPrimary,
+  // ── Subtitle: 13, Regular ──────────────────────────────────
+  static TextStyle get subtitle => _baseInter.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textSecondary,
   );
 
-  static TextStyle bodySmall = _baseInter.copyWith(
-    fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textSecondary,
+  // ── Body ───────────────────────────────────────────────────
+  static TextStyle get body => _baseInter.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textPrimary,
   );
 
-  static TextStyle label = _baseInter.copyWith(
-    fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary,
+  static TextStyle get bodySmall => _baseInter.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textSecondary,
   );
 
-  // Calendar
-  static TextStyle calendarDay = _baseAmiri.copyWith(
-    fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary,
+  static TextStyle get label => _baseInter.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textSecondary,
   );
 
-  static TextStyle calendarDaySelected = _baseAmiri.copyWith(
-    fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white,
+  // ── Profile: Name 22 Bold, Email 15 Regular ────────────────
+  static TextStyle get profileName => _baseAmiri.copyWith(
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
   );
 
-  static TextStyle timeSlot = _baseInter.copyWith(
-    fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textSecondary,
+  static TextStyle get profileEmail => _baseInter.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textSecondary,
   );
 
-  // Room tile
-  static TextStyle roomName = _baseAmiri.copyWith(
-    fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textPrimary,
+  // ── Calendar ───────────────────────────────────────────────
+  static TextStyle get calendarDay => _baseAmiri.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
   );
 
-  static TextStyle roomStatus = _baseInter.copyWith(
-    fontSize: 8, fontWeight: FontWeight.w600, color: AppColors.textSecondary,
+  static TextStyle get calendarDaySelected => _baseAmiri.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    color: Colors.white,
   );
 
-  // Button
-  static TextStyle button = _baseInter.copyWith(
-    fontSize: 15, fontWeight: FontWeight.w600, height: 1.0,
+  static TextStyle get timeSlot => _baseInter.copyWith(
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textSecondary,
   );
 
-  // Navigation
-  static TextStyle navLabel = _baseAmiri.copyWith(
-    fontSize: 11, fontWeight: FontWeight.w600,
+  // ── Room tile ──────────────────────────────────────────────
+  static TextStyle get roomName => _baseAmiri.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
   );
 
-  // Rank
-  static TextStyle rankNumber = _baseInter.copyWith(
-    fontSize: 13, fontWeight: FontWeight.w700,
+  static TextStyle get roomStatus => _baseInter.copyWith(
+    fontSize: 8,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textSecondary,
   );
 
-  static TextStyle rankName = _baseInter.copyWith(
-    fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary,
+  // ── Button ─────────────────────────────────────────────────
+  static TextStyle get button => _baseInter.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    height: 1.0,
   );
 
-  static TextStyle rankPoints = _baseInter.copyWith(
-    fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary,
+  // ── Navigation ─────────────────────────────────────────────
+  static TextStyle get navLabel => _baseAmiri.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
   );
 
-  // Profile
-  static TextStyle profileName = _baseAmiri.copyWith(
-    fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary,
+  // ── Rank ───────────────────────────────────────────────────
+  static TextStyle get rankNumber => _baseInter.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
   );
 
-  static TextStyle profileEmail = _baseInter.copyWith(
-    fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.textSecondary,
+  static TextStyle get rankName => _baseInter.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+
+  static TextStyle get rankPoints => _baseInter.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
   );
 }

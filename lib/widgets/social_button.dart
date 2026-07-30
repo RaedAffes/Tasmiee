@@ -71,7 +71,7 @@ class SocialButton extends StatelessWidget {
   Color get _textColor {
     switch (type) {
       case SocialButtonType.google:
-        return Colors.black87;
+        return AppColors.textSecondary;
       case SocialButtonType.email:
         return AppColors.textPrimary;
     }

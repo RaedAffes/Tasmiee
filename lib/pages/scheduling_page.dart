@@ -8,6 +8,7 @@ import 'presenter_mode.dart';
 import 'tester_mode.dart';
 import 'ranking_page.dart';
 import 'account_page.dart';
+import 'achievements_page.dart';
 
 class SchedulingPage extends StatefulWidget {
   const SchedulingPage({super.key});
@@ -47,23 +48,28 @@ class _SchedulingPageState extends State<SchedulingPage> {
 
     _compService.listenIsAdmin(uid).listen((admin) {
       if (mounted) setState(() => _isAdmin = admin);
-    });
+    }).onError((_, __) {});
 
-    _compService.listenActiveCompetition().listen((comp) {
+    _compService.listenActiveCompetition().listen((comp) async {
       if (comp != null && !_endingCompetitions.contains(comp.id)) {
         if (comp.endDate.isBefore(DateTime.now())) {
           _endingCompetitions.add(comp.id);
-          _compService.endCompetitionAndSaveRanking(comp.id);
+          try {
+            await _compService.endCompetitionAndSaveRanking(comp.id);
+          } catch (_) {
+            _endingCompetitions.remove(comp.id);
+            return;
+          }
           if (mounted) setState(() => _activeComp = null);
           return;
         }
       }
       if (mounted) setState(() => _activeComp = comp);
-    });
+    }).onError((_, __) {});
 
     _compService.listenTitle().listen((t) {
       if (mounted) setState(() => _appTitle = t);
-    });
+    }).onError((_, __) {});
   }
 
   @override
@@ -80,12 +86,13 @@ class _SchedulingPageState extends State<SchedulingPage> {
             appTitle: _appTitle,
           ),
           RankingPage(activeComp: _activeComp, compService: _compService),
-          TesterMode(
+          AchievementsPage(activeComp: _activeComp, compService: _compService),
+          PresenterMode(
             activeComp: _activeComp,
             weekStart: _weekStart,
             onWeekChanged: (w) => setState(() => _weekStart = w),
           ),
-          PresenterMode(
+          TesterMode(
             activeComp: _activeComp,
             weekStart: _weekStart,
             onWeekChanged: (w) => setState(() => _weekStart = w),
@@ -100,10 +107,12 @@ class _SchedulingPageState extends State<SchedulingPage> {
     final items = [
       (Icons.person_rounded, 'الحساب'),
       (Icons.leaderboard_rounded, 'الترتيب'),
-      (Icons.school_rounded, 'مختبر'),
-      (Icons.emoji_people_rounded, 'عارض'),
+      (Icons.emoji_events_rounded, 'الإنجازات'),
+      (Icons.school_rounded, 'عارض'),
+      (Icons.headphones_rounded, 'مختبر'),
     ];
 
+    const centerIndex = 2;
     const activeColor = Color(0xFF4EA3FF);
     const inactiveIconColor = Color(0xFF94A3B8);
     const inactiveLabelColor = Color(0xFF94A3B8);
@@ -121,10 +130,13 @@ class _SchedulingPageState extends State<SchedulingPage> {
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(items.length, (i) {
+          if (i == centerIndex) {
+            return _buildCenterButton(isSelected: _currentIndex == i);
+          }
           final isSelected = _currentIndex == i;
           return GestureDetector(
             onTap: () => setState(() => _currentIndex = i),
@@ -164,6 +176,60 @@ class _SchedulingPageState extends State<SchedulingPage> {
             ),
           );
         }),
+      ),
+    );
+  }
+
+  Widget _buildCenterButton({required bool isSelected}) {
+    const activeColor = Color(0xFF4EA3FF);
+    const inactiveIconColor = Color(0xFF94A3B8);
+    const inactiveLabelColor = Color(0xFF94A3B8);
+    final color = isSelected ? activeColor : inactiveIconColor;
+
+    return GestureDetector(
+      onTap: () => setState(() => _currentIndex = 2),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        transform: Matrix4.translationValues(0, isSelected ? -12 : -8, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              width: isSelected ? 50 : 44,
+              height: isSelected ? 50 : 44,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: isSelected
+                      ? [color, color.withValues(alpha: 0.7)]
+                      : [inactiveIconColor, inactiveIconColor.withValues(alpha: 0.7)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: isSelected ? 0.4 : 0.25),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Icon(Icons.emoji_events_rounded, size: 22, color: Colors.white),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'الإنجازات',
+              style: GoogleFonts.amiri(
+                fontSize: 10,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected ? activeColor : inactiveLabelColor,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

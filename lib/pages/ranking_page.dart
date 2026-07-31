@@ -54,7 +54,7 @@ class _RankingPageState extends State<RankingPage> with TickerProviderStateMixin
               _RankingStream(
                 service: _service,
                 title: 'ترتيب العارضين',
-                subtitle: '',
+                subtitle: 'نقطة عن كل ساعة',
                 stream: widget.activeComp != null
                     ? _service.getPresenterRanking(competitionId: widget.activeComp!.id)
                     : Stream.value({}),
@@ -66,7 +66,7 @@ class _RankingPageState extends State<RankingPage> with TickerProviderStateMixin
               _RankingStream(
                 service: _service,
                 title: 'ترتيب المسمعين',
-                subtitle: '',
+                subtitle: 'نقطة عن كل حزب ناجح',
                 stream: widget.activeComp != null
                     ? _service.getTesterRanking(competitionId: widget.activeComp!.id)
                     : Stream.value({}),

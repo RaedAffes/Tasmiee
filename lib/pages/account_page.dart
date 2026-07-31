@@ -568,11 +568,13 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
     );
   }
 
-  void _showCompetitionEditor() {
-    final existingComp = widget.activeComp;
+  Future<void> _showCompetitionEditor() async {
+    final existingComp =
+        widget.activeComp ?? await widget.compService.getActiveCompetition();
     final titleCtrl = TextEditingController(text: existingComp?.title ?? '');
     DateTime startDate = existingComp?.startDate ?? DateTime.now();
     DateTime endDate = existingComp?.endDate ?? DateTime.now().add(const Duration(days: 7));
+    if (!mounted) return;
 
     showDialog(
       context: context,

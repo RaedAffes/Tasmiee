@@ -143,6 +143,26 @@ await schedules.doc(scheduleId).update({
 
   // ── Ranking ────────────────────────────────────────────────────
 
+  Stream<List<ScheduleModel>> listenConfirmedSchedules(String competitionId) {
+    return schedules
+        .where('competitionId', isEqualTo: competitionId)
+        .where('status', isEqualTo: ScheduleStatus.confirmed.index)
+        .snapshots()
+        .map((snap) => snap.docs.map((d) => ScheduleModel.fromFirestore(d)).toList());
+  }
+
+  Future<List<ScheduleModel>> getConfirmedSchedulesOnce(String competitionId) async {
+    final snap = await schedules
+        .where('competitionId', isEqualTo: competitionId)
+        .where('status', isEqualTo: ScheduleStatus.confirmed.index)
+        .get();
+    return snap.docs.map((d) => ScheduleModel.fromFirestore(d)).toList();
+  }
+
+  Future<void> updateSuccessfulParties(String scheduleId, int count) async {
+    await schedules.doc(scheduleId).update({'successfulParties': count});
+  }
+
   Map<String, int> _buildPresenterMap(QuerySnapshot snap) {
     final map = <String, int>{};
     for (final doc in snap.docs) {
@@ -164,8 +184,8 @@ await schedules.doc(scheduleId).update({
       if (status == ScheduleStatus.blocked.index) continue;
       final uid = data['bookedBy'] as String?;
       if (uid != null) {
-        final hours = _calcHours(data['startTime'] as String, data['endTime'] as String);
-        map[uid] = (map[uid] ?? 0) + hours;
+        final parties = data['successfulParties'] as int? ?? 0;
+        map[uid] = (map[uid] ?? 0) + parties;
       }
     }
     return map;

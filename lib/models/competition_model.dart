@@ -69,11 +69,11 @@ class CompetitionModel {
     return CompetitionModel(
       id: doc.id,
       title: data['title'] as String? ?? '',
-      startDate: (data['startDate'] as Timestamp).toDate(),
-      endDate: (data['endDate'] as Timestamp).toDate(),
-      deadline: (data['deadline'] as Timestamp).toDate(),
+      startDate: (data['startDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      endDate: (data['endDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      deadline: (data['deadline'] as Timestamp?)?.toDate() ?? DateTime.now(),
       isActive: data['isActive'] as bool? ?? false,
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       colorIndex: data['colorIndex'] as int? ?? (doc.id.hashCode.abs() % CompetitionColors.length),
     );
   }
@@ -120,11 +120,11 @@ class RankingSnapshot {
       id: doc.id,
       competitionId: data['competitionId'] as String? ?? '',
       competitionTitle: data['competitionTitle'] as String? ?? '',
-      startDate: (data['startDate'] as Timestamp).toDate(),
-      endDate: (data['endDate'] as Timestamp).toDate(),
+      startDate: (data['startDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      endDate: (data['endDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
       presenterRanking: Map<String, int>.from(data['presenterRanking'] as Map? ?? {}),
       testerRanking: Map<String, int>.from(data['testerRanking'] as Map? ?? {}),
-      savedAt: (data['savedAt'] as Timestamp).toDate(),
+      savedAt: (data['savedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       colorIndex: data['colorIndex'] as int? ?? (doc.id.hashCode.abs() % CompetitionColors.length),
     );
   }
@@ -139,6 +139,124 @@ class RankingSnapshot {
       'testerRanking': testerRanking,
       'savedAt': Timestamp.fromDate(savedAt),
       'colorIndex': colorIndex,
+    };
+  }
+}
+
+class AchievementSession {
+  final String presenterId;
+  final DateTime date;
+  final String startTime;
+  final String endTime;
+  final String classroom;
+  final int parties;
+
+  AchievementSession({
+    required this.presenterId,
+    required this.date,
+    required this.startTime,
+    required this.endTime,
+    required this.classroom,
+    this.parties = 0,
+  });
+
+  factory AchievementSession.fromMap(Map<String, dynamic> data) {
+    return AchievementSession(
+      presenterId: data['presenterId'] as String? ?? '',
+      date: (data['date'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      startTime: data['startTime'] as String? ?? '',
+      endTime: data['endTime'] as String? ?? '',
+      classroom: data['classroom'] as String? ?? '',
+      parties: data['parties'] as int? ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'presenterId': presenterId,
+      'date': Timestamp.fromDate(date),
+      'startTime': startTime,
+      'endTime': endTime,
+      'classroom': classroom,
+      'parties': parties,
+    };
+  }
+}
+
+class AchievementHistory {
+  final String id;
+  final String competitionId;
+  final String competitionTitle;
+  final DateTime startDate;
+  final DateTime endDate;
+  final DateTime savedAt;
+  final int colorIndex;
+  final Map<String, int> presenterAchievements;
+  final Map<String, int> testerAchievements;
+  final Map<String, List<AchievementSession>> presenterSessions;
+  final Map<String, List<AchievementSession>> testerSessions;
+
+  AchievementHistory({
+    required this.id,
+    required this.competitionId,
+    required this.competitionTitle,
+    required this.startDate,
+    required this.endDate,
+    required this.savedAt,
+    this.colorIndex = 0,
+    this.presenterAchievements = const {},
+    this.testerAchievements = const {},
+    this.presenterSessions = const {},
+    this.testerSessions = const {},
+  });
+
+  static Map<String, List<AchievementSession>> _parseSessions(dynamic raw) {
+    final result = <String, List<AchievementSession>>{};
+    if (raw is Map) {
+      raw.forEach((key, value) {
+        final list = <AchievementSession>[];
+        if (value is List) {
+          for (final item in value) {
+            if (item is Map) {
+              list.add(AchievementSession.fromMap(Map<String, dynamic>.from(item)));
+            }
+          }
+        }
+        result[key.toString()] = list;
+      });
+    }
+    return result;
+  }
+
+  factory AchievementHistory.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return AchievementHistory(
+      id: doc.id,
+      competitionId: data['competitionId'] as String? ?? '',
+      competitionTitle: data['competitionTitle'] as String? ?? '',
+      startDate: (data['startDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      endDate: (data['endDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      savedAt: (data['savedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      colorIndex: data['colorIndex'] as int? ?? (doc.id.hashCode.abs() % CompetitionColors.length),
+      presenterAchievements: Map<String, int>.from(data['presenterAchievements'] as Map? ?? {}),
+      testerAchievements: Map<String, int>.from(data['testerAchievements'] as Map? ?? {}),
+      presenterSessions: _parseSessions(data['presenterSessions']),
+      testerSessions: _parseSessions(data['testerSessions']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'competitionId': competitionId,
+      'competitionTitle': competitionTitle,
+      'startDate': Timestamp.fromDate(startDate),
+      'endDate': Timestamp.fromDate(endDate),
+      'savedAt': Timestamp.fromDate(savedAt),
+      'colorIndex': colorIndex,
+      'presenterAchievements': presenterAchievements,
+      'testerAchievements': testerAchievements,
+      'presenterSessions': presenterSessions.map((k, v) => MapEntry(k, v.map((s) => s.toMap()).toList())),
+      'testerSessions': testerSessions.map((k, v) => MapEntry(k, v.map((s) => s.toMap()).toList())),
     };
   }
 }

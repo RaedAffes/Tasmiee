@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/competition_model.dart';
+import '../models/schedule_model.dart';
 import 'firestore_service.dart';
 
 class CompetitionService {
@@ -7,6 +8,7 @@ class CompetitionService {
 
   CollectionReference get _competitions => _db.collection('competitions');
   CollectionReference get _rankingsHistory => _db.collection('rankings_history');
+  CollectionReference get _achievementsHistory => _db.collection('achievements_history');
   CollectionReference get _admins => _db.collection('admins');
   DocumentReference get _settings => _db.collection('settings').doc('app');
 
@@ -140,11 +142,6 @@ class CompetitionService {
       competitionId: oldActive?.id,
     );
 
-    if (oldActive != null) {
-      await _saveRankingSnapshot(oldActive, currentPresenter, currentTester);
-      await _competitions.doc(oldActive.id).update({'isActive': false});
-    }
-
     final allComps = await _competitions.orderBy('createdAt', descending: true).get();
     final usedIndices = allComps.docs
         .map((d) => (d.data() as Map<String, dynamic>)['colorIndex'] as int? ??
@@ -152,7 +149,7 @@ class CompetitionService {
         .toList();
     final colorIndex = CompetitionColors.nextAvailableIndex(usedIndices);
 
-    await _competitions.add(CompetitionModel(
+    final newComp = CompetitionModel(
       id: '',
       title: title,
       startDate: startDate,
@@ -161,7 +158,28 @@ class CompetitionService {
       isActive: true,
       createdAt: DateTime.now(),
       colorIndex: colorIndex,
-    ).toMap());
+    );
+
+    final batch = _db.batch();
+    if (oldActive != null) {
+      final confirmed = await service.getConfirmedSchedulesOnce(oldActive.id);
+      batch.set(
+        _rankingsHistory.doc(),
+        _buildRankingSnapshot(oldActive, currentPresenter, currentTester).toMap(),
+      );
+      batch.set(
+        _achievementsHistory.doc(),
+        _buildAchievementsSnapshot(
+          oldActive,
+          currentPresenter,
+          currentTester,
+          confirmed,
+        ).toMap(),
+      );
+      batch.update(_competitions.doc(oldActive.id), {'isActive': false});
+    }
+    batch.set(_competitions.doc(), newComp.toMap());
+    await batch.commit();
   }
 
   Future<void> toggleCompetition(String id, bool isActive) async {
@@ -188,13 +206,24 @@ class CompetitionService {
     final doc = await _competitions.doc(id).get();
     if (!doc.exists) return;
     final comp = CompetitionModel.fromFirestore(doc);
+    if (!comp.isActive) return;
 
     final service = FirestoreService();
     final presenter = await service.getPresenterRankingOnce(competitionId: comp.id);
     final tester = await service.getTesterRankingOnce(competitionId: comp.id);
+    final confirmed = await service.getConfirmedSchedulesOnce(comp.id);
 
-    await _saveRankingSnapshot(comp, presenter, tester);
-    await _competitions.doc(id).update({'isActive': false});
+    final batch = _db.batch();
+    batch.set(
+      _rankingsHistory.doc(),
+      _buildRankingSnapshot(comp, presenter, tester).toMap(),
+    );
+    batch.set(
+      _achievementsHistory.doc(),
+      _buildAchievementsSnapshot(comp, presenter, tester, confirmed).toMap(),
+    );
+    batch.update(_competitions.doc(id), {'isActive': false});
+    await batch.commit();
   }
 
   Future<void> _saveRankingSnapshot(
@@ -202,7 +231,17 @@ class CompetitionService {
     Map<String, int> presenterRanking,
     Map<String, int> testerRanking,
   ) async {
-    await _rankingsHistory.add(RankingSnapshot(
+    await _rankingsHistory.add(
+      _buildRankingSnapshot(comp, presenterRanking, testerRanking).toMap(),
+    );
+  }
+
+  RankingSnapshot _buildRankingSnapshot(
+    CompetitionModel comp,
+    Map<String, int> presenterRanking,
+    Map<String, int> testerRanking,
+  ) {
+    return RankingSnapshot(
       id: '',
       competitionId: comp.id,
       competitionTitle: comp.title,
@@ -212,12 +251,76 @@ class CompetitionService {
       testerRanking: testerRanking,
       savedAt: DateTime.now(),
       colorIndex: comp.colorIndex,
-    ).toMap());
+    );
   }
 
   Stream<List<RankingSnapshot>> listenRankingsHistory() {
     return _rankingsHistory.orderBy('savedAt', descending: true).snapshots().map(
       (snap) => snap.docs.map((d) => RankingSnapshot.fromFirestore(d)).toList(),
+    );
+  }
+
+  Future<void> _saveAchievementsSnapshot(CompetitionModel comp) async {
+    final service = FirestoreService();
+    final presenter = await service.getPresenterRankingOnce(competitionId: comp.id);
+    final tester = await service.getTesterRankingOnce(competitionId: comp.id);
+    final confirmed = await service.getConfirmedSchedulesOnce(comp.id);
+    await _achievementsHistory.add(
+      _buildAchievementsSnapshot(comp, presenter, tester, confirmed).toMap(),
+    );
+  }
+
+  AchievementHistory _buildAchievementsSnapshot(
+    CompetitionModel comp,
+    Map<String, int> presenter,
+    Map<String, int> tester,
+    List<ScheduleModel> confirmed,
+  ) {
+    final presenterSessions = <String, List<AchievementSession>>{};
+    final testerSessions = <String, List<AchievementSession>>{};
+    for (final s in confirmed) {
+      presenterSessions
+          .putIfAbsent(s.userId, () => [])
+          .add(AchievementSession(
+            presenterId: s.userId,
+            date: s.date,
+            startTime: s.startTime,
+            endTime: s.endTime,
+            classroom: s.classroom,
+          ));
+      final testerId = s.bookedBy;
+      if (testerId != null) {
+        testerSessions
+            .putIfAbsent(testerId, () => [])
+            .add(AchievementSession(
+              presenterId: s.userId,
+              date: s.date,
+              startTime: s.startTime,
+              endTime: s.endTime,
+              classroom: s.classroom,
+              parties: s.successfulParties,
+            ));
+      }
+    }
+
+    return AchievementHistory(
+      id: '',
+      competitionId: comp.id,
+      competitionTitle: comp.title,
+      startDate: comp.startDate,
+      endDate: comp.endDate,
+      presenterAchievements: presenter,
+      testerAchievements: tester,
+      presenterSessions: presenterSessions,
+      testerSessions: testerSessions,
+      savedAt: DateTime.now(),
+      colorIndex: comp.colorIndex,
+    );
+  }
+
+  Stream<List<AchievementHistory>> listenAchievementsHistory() {
+    return _achievementsHistory.orderBy('savedAt', descending: true).snapshots().map(
+      (snap) => snap.docs.map((d) => AchievementHistory.fromFirestore(d)).toList(),
     );
   }
 
@@ -239,6 +342,7 @@ class CompetitionService {
     final testerRanking = await service.getTesterRankingOnce();
     
     await _saveRankingSnapshot(currentCompetition, presenterRanking, testerRanking);
+    await _saveAchievementsSnapshot(currentCompetition);
     await toggleCompetition(currentCompetitionId, false);
     
     final startDate = newStartDate ?? DateTime.now();

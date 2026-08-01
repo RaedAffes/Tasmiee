@@ -192,6 +192,28 @@ class CompetitionService {
     await _competitions.doc(id).update({'isActive': isActive});
   }
 
+  /// Deletes a competition and every reference to it across the app:
+  /// the competition doc, its schedules, its ranking history and its
+  /// achievements history.
+  Future<void> deleteCompetition(String id) async {
+    final queries = [
+      _db.collection('schedules').where('competitionId', isEqualTo: id),
+      _rankingsHistory.where('competitionId', isEqualTo: id),
+      _achievementsHistory.where('competitionId', isEqualTo: id),
+    ];
+    for (final query in queries) {
+      final snap = await query.get();
+      for (var i = 0; i < snap.docs.length; i += 400) {
+        final batch = _db.batch();
+        for (final d in snap.docs.skip(i).take(400)) {
+          batch.delete(d.reference);
+        }
+        await batch.commit();
+      }
+    }
+    await _competitions.doc(id).delete();
+  }
+
   Future<void> updateCompetition(String id, {String? title, DateTime? startDate, DateTime? endDate, DateTime? deadline, bool? isActive}) async {
     final updates = <String, dynamic>{};
     if (title != null) updates['title'] = title;

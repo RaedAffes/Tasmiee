@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/auth_service.dart';
@@ -7,10 +7,11 @@ import '../services/competition_service.dart';
 import '../models/competition_model.dart';
 import '../models/schedule_model.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_ui.dart';
 import '../widgets/premium_widgets.dart';
 import '../widgets/paper_calendar.dart';
 
-const _primary = Color(0xFF4EA3FF);
+const _primary = AppColors.primary;
 
 class AccountPage extends StatefulWidget {
   final bool isAdmin;
@@ -61,7 +62,7 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
     final isDesktop = MediaQuery.of(context).size.width > 900;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       body: FadeTransition(
         opacity: _fadeAnimation,
         child: SafeArea(
@@ -109,79 +110,38 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
   Widget _buildProfileSection(dynamic user) {
     final name = user?.displayName ?? 'مستخدم';
     final email = user?.email ?? '';
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '👤';
 
     return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: const Color(0xFFE8E6E1), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
-            blurRadius: 40,
-            offset: const Offset(0, 16),
-          ),
-          BoxShadow(
-            color: _primary.withValues(alpha: 0.04),
-            blurRadius: 30,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(20),
+      decoration: AppUI.card(radius: 14),
       child: Column(
         children: [
           Row(
             children: [
-              Stack(
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          _primary.withValues(alpha: 0.2),
-                          _primary.withValues(alpha: 0.04),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(32),
-                    ),
-                  ),
-                  Container(
-                    width: 56,
-                    height: 56,
-                    margin: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          _primary.withValues(alpha: 0.15),
-                          _primary.withValues(alpha: 0.03),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: _primary.withValues(alpha: 0.2),
-                        width: 2,
-                      ),
-                    ),
-                    child: Center(
-                      child: Text(
-                        initial,
-                        style: GoogleFonts.amiri(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
-                          color: _primary,
+              Container(
+                width: 56,
+                height: 56,
+                decoration: AppUI.chip(
+                  color: AppColors.primary,
+                  borderColor: AppColors.border,
+                  radius: 14,
+                ),
+                child: Center(
+                  child: name.isNotEmpty
+                      ? Text(
+                          name[0].toUpperCase(),
+                          style: GoogleFonts.cairo(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.person_outline_rounded,
+                          size: 30,
+                          color: AppColors.textPrimary,
                         ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -190,41 +150,38 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                   children: [
                     Text(
                       name,
-                      style: GoogleFonts.amiri(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
+                      style: GoogleFonts.cairo(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       email,
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
+                      style: GoogleFonts.cairo(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.textSecondary,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
                   ],
                 ),
               ),
               Material(
-                color: _primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(16),
+                color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => _showEditNameDialog(context),
                   child: Container(
                     padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: _primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Icon(
+                    decoration: AppUI.chip(color: AppColors.primarySoft, radius: 12),
+                    child: const Icon(
                       Icons.edit_outlined,
                       size: 18,
-                      color: _primary,
+                      color: AppColors.primaryDark,
                     ),
                   ),
                 ),
@@ -234,20 +191,16 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-            decoration: BoxDecoration(
-              color: widget.isAdmin ? _primary : _primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: widget.isAdmin ? _primary : _primary.withValues(alpha: 0.2),
-                width: 1,
-              ),
+            decoration: AppUI.chip(
+              color: widget.isAdmin ? AppColors.primary : AppColors.primarySoft,
+              radius: 12,
             ),
             child: Text(
               widget.isAdmin ? 'مدير' : 'عضو',
-              style: GoogleFonts.amiri(
+              style: GoogleFonts.cairo(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: widget.isAdmin ? Colors.white : _primary,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -274,9 +227,9 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
             const SizedBox(width: 12),
             Text(
               'الإعدادات',
-              style: GoogleFonts.amiri(
+              style: GoogleFonts.cairo(
                 fontSize: 28,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -286,8 +239,8 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
         if (widget.isAdmin) ...[
           _buildSettingTile(
             icon: Icons.emoji_events_outlined,
-            iconBg: const Color(0xFFF2F2F7),
-            iconColor: const Color(0xFF3A3A3C),
+            iconBg: AppColors.primarySoft,
+            iconColor: AppColors.primaryDark,
             title: widget.activeComp?.isActive == true ? 'إدارة المسابقة' : 'إنشاء مسابقة جديدة',
             subtitle: widget.activeComp != null ? widget.activeComp!.title : 'لم يتم إنشاء مسابقة بعد',
             onTap: _showCompetitionEditor,
@@ -295,8 +248,8 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
           const SizedBox(height: 14),
           _buildSettingTile(
             icon: Icons.people_outlined,
-            iconBg: const Color(0xFFF2F2F7),
-            iconColor: const Color(0xFF3A3A3C),
+            iconBg: AppColors.primarySoft,
+            iconColor: AppColors.primaryDark,
             title: 'قائمة المستخدمين',
             subtitle: 'عرض وإدارة جميع المستخدمين المسجلين',
             onTap: _showUsersList,
@@ -304,8 +257,8 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
           const SizedBox(height: 14),
           _buildSettingTile(
             icon: Icons.access_time_outlined,
-            iconBg: const Color(0xFFF2F2F7),
-            iconColor: const Color(0xFF3A3A3C),
+            iconBg: AppColors.primarySoft,
+            iconColor: AppColors.primaryDark,
             title: 'حجز الأوقات',
             subtitle: 'حجب أوقات محددة في التقويم',
             onTap: () => _showBlockSlotDialog(context, setState),
@@ -314,8 +267,8 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
         ],
         _buildSettingTile(
           icon: Icons.lock_open_outlined,
-          iconBg: const Color(0xFFF2F2F7),
-          iconColor: const Color(0xFF3A3A3C),
+          iconBg: AppColors.primarySoft,
+          iconColor: AppColors.primaryDark,
           title: 'إعادة تعيين كلمة المرور',
           subtitle: 'إرسال رابط إعادة التعيين إلى بريدك الإلكتروني',
           trailing: Icon(Icons.chevron_right_rounded, color: AppColors.textDisabled.withValues(alpha: 0.6), size: 22),
@@ -351,35 +304,21 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
   }) {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE8E6E1), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.018),
-            blurRadius: 24,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+      decoration: AppUI.card(radius: 12),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(12),
           splashColor: Colors.black.withValues(alpha: 0.04),
           highlightColor: Colors.black.withValues(alpha: 0.02),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Row(
               children: [
                 Container(
                   width: 42, height: 42,
-                  decoration: BoxDecoration(
-                    color: iconBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  decoration: AppUI.chip(color: iconBg, radius: 10),
                   child: Icon(icon, size: 20, color: iconColor),
                 ),
                 const SizedBox(width: 14),
@@ -389,18 +328,18 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.amiri(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                        style: GoogleFonts.cairo(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
+                        style: GoogleFonts.cairo(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -420,18 +359,7 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
   Widget _buildDangerSection() {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE8E6E1), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.018),
-            blurRadius: 24,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+      decoration: AppUI.card(radius: 12),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -447,28 +375,17 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
               await _auth.signOut();
             }
           },
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(12),
           splashColor: Colors.black.withValues(alpha: 0.04),
           highlightColor: Colors.black.withValues(alpha: 0.02),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Row(
               children: [
                 Container(
                   width: 42, height: 42,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        const Color(0xFFFF3B30).withValues(alpha: 0.12),
-                        const Color(0xFFFF3B30).withValues(alpha: 0.06),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFF3B30).withValues(alpha: 0.15), width: 1),
-                  ),
-                  child: Icon(Icons.logout_rounded, size: 20, color: const Color(0xFFFF3B30)),
+                  decoration: AppUI.chip(color: AppColors.error.withValues(alpha: 0.12), radius: 10),
+                  child: Icon(Icons.logout_rounded, size: 20, color: AppColors.error),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -477,18 +394,18 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                     children: [
                       Text(
                         'تسجيل الخروج',
-                        style: GoogleFonts.amiri(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                        style: GoogleFonts.cairo(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'تسجيل الخروج من الحساب',
-                        style: GoogleFonts.inter(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
+                        style: GoogleFonts.cairo(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -510,12 +427,15 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
     showDialog(
       context: ctx,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppUI.cardRadius),
+          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+        ),
         title: Text(
           'تعديل الاسم',
           textAlign: TextAlign.center,
-          style: GoogleFonts.amiri(fontSize: 18, fontWeight: FontWeight.w700),
+          style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
         ),
         content: TextField(
           controller: controller,
@@ -524,20 +444,20 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
           autofocus: true,
           decoration: InputDecoration(
             hintText: 'الاسم الجديد',
-            hintStyle: GoogleFonts.amiri(color: AppColors.textSecondary),
+            hintStyle: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             hintTextDirection: TextDirection.rtl,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _primary)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _primary.withValues(alpha: 0.5))),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _primary, width: 2)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.border)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.borderLight)),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.border, width: AppUI.borderWidth)),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             filled: true,
-            fillColor: const Color(0xFFF8F7F5),
+            fillColor: AppColors.surface,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: Text('إلغاء', style: GoogleFonts.amiri(color: AppColors.textSecondary)),
+            child: Text('إلغاء', style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -558,10 +478,13 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: _primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              foregroundColor: AppColors.textPrimary,
+              elevation: 0,
+              side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
-            child: Text('حفظ', style: GoogleFonts.amiri(color: Colors.white, fontWeight: FontWeight.w600)),
+            child: Text('حفظ', style: GoogleFonts.cairo(fontSize: 15, color: AppColors.textPrimary, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -574,17 +497,27 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
     final titleCtrl = TextEditingController(text: existingComp?.title ?? '');
     DateTime startDate = existingComp?.startDate ?? DateTime.now();
     DateTime endDate = existingComp?.endDate ?? DateTime.now().add(const Duration(days: 7));
+    List<CompetitionModel> finishedComps = [];
+    try {
+      final allComps = await widget.compService.getAllCompetitions();
+      finishedComps = allComps.where((c) => !c.isActive).toList();
+    } catch (_) {
+      finishedComps = [];
+    }
     if (!mounted) return;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppUI.cardRadius),
+            side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+          ),
           title: Text(
             existingComp != null ? 'إدارة المسابقة' : 'إنشاء مسابقة جديدة',
-            style: GoogleFonts.amiri(fontSize: 18, fontWeight: FontWeight.w700),
+            style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -610,15 +543,35 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.error,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        foregroundColor: AppColors.textPrimary,
+                        elevation: 0,
+                        side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       child: Text(
                         'إنهاء المسابقة',
-                        style: GoogleFonts.amiri(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
+                        style: GoogleFonts.cairo(color: AppColors.onError, fontWeight: FontWeight.w700, fontSize: 15),
                       ),
                     ),
                   ),
+                ],
+                if (finishedComps.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Container(
+                    height: 2,
+                    decoration: BoxDecoration(color: AppColors.borderLight),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      const Icon(Icons.history_rounded, size: 16, color: AppColors.primaryDark),
+                      const SizedBox(width: 8),
+                      Text('المسابقات المكتملة', style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ...finishedComps.map((c) => _buildFinishedCompLabel(ctx, c)),
                 ],
               ],
             ),
@@ -626,7 +579,7 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('إلغاء', style: GoogleFonts.amiri(color: AppColors.textSecondary)),
+              child: Text('إلغاء', style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -662,12 +615,15 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: _primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                foregroundColor: AppColors.textPrimary,
+                elevation: 0,
+                side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               ),
               child: Text(
                 existingComp != null ? 'حفظ' : 'إنشاء',
-                style: GoogleFonts.amiri(color: Colors.white, fontWeight: FontWeight.w600),
+                style: GoogleFonts.cairo(fontSize: 15, color: AppColors.textPrimary, fontWeight: FontWeight.w800),
               ),
             ),
           ],
@@ -695,18 +651,18 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFE8E6E1)),
-          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderLight, width: AppUI.borderWidth),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           children: [
             Icon(Icons.calendar_today_outlined, size: 18, color: _primary),
             const SizedBox(width: 12),
-            Text(label, style: GoogleFonts.amiri(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+            Text(label, style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
             const Spacer(),
             Text(
               '${current.day}/${current.month}/${current.year}',
-              style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
             ),
           ],
         ),
@@ -720,16 +676,109 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
       textAlign: TextAlign.right,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.amiri(color: AppColors.textSecondary),
+        hintStyle: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
         hintTextDirection: TextDirection.rtl,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _primary)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _primary.withValues(alpha: 0.5))),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: _primary, width: 2)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.borderLight)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.border, width: AppUI.borderWidth)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         filled: true,
-        fillColor: const Color(0xFFF8F7F5),
+        fillColor: AppColors.surface,
       ),
     );
+  }
+
+  Widget _buildFinishedCompLabel(BuildContext ctx, CompetitionModel c) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36, height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+                ),
+                child: const Icon(Icons.emoji_events_rounded, size: 18, color: AppColors.primaryDark),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${c.startDate.day}/${c.startDate.month}/${c.startDate.year} — ${c.endDate.day}/${c.endDate.month}/${c.endDate.year}',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    widget.compService.toggleCompetition(c.id, true);
+                    Navigator.pop(ctx);
+                  },
+                  child: Container(
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: AppUI.button(color: AppColors.primary, radius: 8),
+                    child: Text('أكمل البرنامج',
+                      style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => _confirmDeleteCompetition(ctx, c),
+                child: Container(
+                  width: 36, height: 36,
+                  decoration: AppUI.button(color: AppColors.error, radius: 8),
+                  child: const Icon(Icons.delete_outline_rounded, size: 17, color: AppColors.onError),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteCompetition(BuildContext ctx, CompetitionModel c) async {
+    final confirmed = await PremiumDialog.show(
+      ctx,
+      title: 'حذف المسابقة',
+      message: 'هل أنت متأكد من حذف «${c.title}» نهائياً؟ سيتم حذفها من كل مكان في التطبيق ولا يمكن التراجع.',
+      confirmLabel: 'حذف',
+      cancelLabel: 'إلغاء',
+      confirmColor: AppColors.error,
+    );
+    if (confirmed != true || !ctx.mounted) return;
+    try {
+      await widget.compService.deleteCompetition(c.id);
+      if (ctx.mounted) Navigator.pop(ctx);
+    } catch (e) {
+      if (ctx.mounted) PremiumSnackbar.show(ctx, 'فشل حذف المسابقة: $e', isError: true);
+    }
   }
 
   void _showUsersList() async {
@@ -752,22 +801,22 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppUI.cardRadius),
+            side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+          ),
           title: Row(
             children: [
               Icon(Icons.people_outlined, size: 20, color: _primary),
               const SizedBox(width: 10),
-              Text('المستخدمين (${users.length})', style: GoogleFonts.amiri(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text('المستخدمين (${users.length})', style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
               const Spacer(),
               GestureDetector(
                 onTap: () => Navigator.pop(ctx),
                 child: Container(
                   padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F7),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                  decoration: AppUI.chip(color: AppColors.primarySoft, radius: 8),
                   child: Icon(Icons.close_rounded, size: 18, color: AppColors.textSecondary),
                 ),
               ),
@@ -789,112 +838,134 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
 
                 return Container(
                   margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: isAdmin ? _primary.withValues(alpha: 0.2) : const Color(0xFFEEEEEE),
-                      width: isAdmin ? 1.5 : 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isAdmin ? _primary.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 12,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  decoration: AppUI.chip(
+                    color: AppColors.surface,
+                    borderColor: isAdmin ? AppColors.primary : AppColors.borderLight,
+                    radius: 10,
                   ),
                   child: Row(
                     children: [
                       Container(
                         width: 44, height: 44,
-                        decoration: BoxDecoration(
-                          color: isAdmin ? _primary.withValues(alpha: 0.12) : const Color(0xFFF2F2F7),
-                          borderRadius: BorderRadius.circular(22),
+                        decoration: AppUI.chip(
+                          color: isAdmin ? AppColors.primary : AppColors.primarySoft,
+                          borderColor: AppColors.border,
+                          radius: 10,
                         ),
                         child: Icon(
-                          Icons.person_rounded,
+                          isAdmin ? Icons.admin_panel_settings_rounded : Icons.person_rounded,
                           size: 24,
-                          color: isAdmin ? _primary : AppColors.textSecondary,
+                          color: isAdmin ? AppColors.textPrimary : AppColors.primaryDark,
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              name,
-                              style: GoogleFonts.amiri(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
+                       const SizedBox(width: 10),
+                       Expanded(
+                         child: Column(
+                           crossAxisAlignment: CrossAxisAlignment.start,
+                           children: [
+                             Text(
+                               name,
+                               style: GoogleFonts.cairo(
+                                 fontSize: 14,
+                                 fontWeight: FontWeight.w700,
+                                 color: AppColors.textPrimary,
+                               ),
+                               maxLines: 2,
+                               overflow: TextOverflow.ellipsis,
+                             ),
+                             const SizedBox(height: 1),
+                             Text(
+                               email,
+                               style: GoogleFonts.cairo(
+                                 fontSize: 11,
+                                 fontWeight: FontWeight.w500,
+                                 color: AppColors.textSecondary,
+                               ),
+                               maxLines: 1,
+                               overflow: TextOverflow.ellipsis,
+                             ),
+                           ],
+                         ),
+                       ),
+                       const SizedBox(width: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: AppUI.chip(
+                              color: isAdmin ? AppColors.primary : AppColors.surface,
+                              borderColor: AppColors.border,
+                              radius: 8,
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              email,
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.textSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (!isSelf) ...[
-                        const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: () async {
-                            await widget.compService.setUserRole(
-                              uid,
-                              isAdmin ? 'user' : 'admin',
-                              promotedBy: isAdmin ? null : currentUid,
-                            );
-                            users = await widget.compService.getAllUsers();
-                            users.sort((a, b) {
-                              final aLast = (a['lastSignIn'] as Timestamp?)?.toDate();
-                              final bLast = (b['lastSignIn'] as Timestamp?)?.toDate();
-                              if (aLast != null && bLast != null) return bLast.compareTo(aLast);
-                              final aCreated = (a['createdAt'] as Timestamp?)?.toDate();
-                              final bCreated = (b['createdAt'] as Timestamp?)?.toDate();
-                              if (aCreated != null && bCreated != null) return bCreated.compareTo(aCreated);
-                              return 0;
-                            });
-                            setDlgState(() {});
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              gradient: isAdmin
-                                  ? LinearGradient(colors: [_primary, _primary.withValues(alpha: 0.85)], begin: Alignment.topLeft, end: Alignment.bottomRight)
-                                  : null,
-                              color: isAdmin ? null : const Color(0xFFF2F2F7),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isAdmin ? _primary : const Color(0xFFE0E0E0),
-                                width: isAdmin ? 0 : 1,
-                              ),
-                              boxShadow: isAdmin
-                                  ? [BoxShadow(color: _primary.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 3))]
-                                  : null,
-                            ),
-                            child: Text(
-                              isAdmin ? 'مدير' : 'مستخدم',
-                              style: GoogleFonts.amiri(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: isAdmin ? Colors.white : AppColors.textSecondary,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isAdmin ? Icons.admin_panel_settings_rounded : Icons.person_rounded,
+                                  size: 13,
+                                  color: isAdmin ? AppColors.textPrimary : AppColors.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  isAdmin ? 'مدير' : 'مستخدم',
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: isAdmin ? AppColors.textPrimary : AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                      ],
+                          if (!isSelf) ...[
+                            const SizedBox(height: 6),
+                            GestureDetector(
+                              onTap: () async {
+                                final updated = await _toggleUserRole(
+                                  ctx,
+                                  uid,
+                                  name,
+                                  isAdmin,
+                                  currentUid,
+                                );
+                                if (updated != null) {
+                                  users = updated;
+                                  setDlgState(() {});
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                decoration: AppUI.chip(
+                                  color: isAdmin ? AppColors.error : AppColors.primary,
+                                  borderColor: AppColors.border,
+                                  radius: 8,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      isAdmin ? Icons.remove_moderator_rounded : Icons.admin_panel_settings_rounded,
+                                      size: 14,
+                                      color: isAdmin ? AppColors.onError : AppColors.textPrimary,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      isAdmin ? 'إزالة الإدارة' : 'تعيين مدير',
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: isAdmin ? AppColors.onError : AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
                 );
@@ -904,6 +975,44 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
         ),
       ),
     );
+  }
+
+  Future<List<Map<String, dynamic>>?> _toggleUserRole(
+    BuildContext ctx,
+    String uid,
+    String name,
+    bool isAdmin,
+    String currentUid,
+  ) async {
+    final confirmed = await PremiumDialog.show(
+      ctx,
+      title: isAdmin ? 'إزالة صلاحية الإدارة' : 'تعيين كمدير',
+      message: isAdmin
+          ? 'هل تريد إزالة صلاحية الإدارة من «$name»؟'
+          : 'هل تريد جعل «$name» مديراً؟',
+      confirmLabel: isAdmin ? 'إزالة' : 'تعيين',
+      cancelLabel: 'إلغاء',
+      confirmColor: isAdmin ? AppColors.error : null,
+    );
+    if (confirmed != true) return null;
+
+    await widget.compService.setUserRole(
+      uid,
+      isAdmin ? 'user' : 'admin',
+      promotedBy: isAdmin ? null : currentUid,
+    );
+
+    final updated = await widget.compService.getAllUsers();
+    updated.sort((a, b) {
+      final aLast = (a['lastSignIn'] as Timestamp?)?.toDate();
+      final bLast = (b['lastSignIn'] as Timestamp?)?.toDate();
+      if (aLast != null && bLast != null) return bLast.compareTo(aLast);
+      final aCreated = (a['createdAt'] as Timestamp?)?.toDate();
+      final bCreated = (b['createdAt'] as Timestamp?)?.toDate();
+      if (aCreated != null && bCreated != null) return bCreated.compareTo(aCreated);
+      return 0;
+    });
+    return updated;
   }
 
   void _showBlockSlotDialog(BuildContext ctx, Function setDlgState) {
@@ -1013,8 +1122,11 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
           }
 
           return Dialog(
-            backgroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            backgroundColor: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppUI.cardRadius),
+              side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+            ),
             insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1025,14 +1137,11 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                     children: [
                       Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: _primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(Icons.access_time_outlined, size: 18, color: _primary),
+                        decoration: AppUI.chip(color: AppColors.primarySoft, radius: 10),
+                        child: Icon(Icons.access_time_outlined, size: 18, color: AppColors.primaryDark),
                       ),
                       const SizedBox(width: 10),
-                      Text('حجز الأوقات', style: GoogleFonts.amiri(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                      Text('حجز الأوقات', style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
                       const Spacer(),
                       GestureDetector(
                         onTap: () => Navigator.pop(ctx),
@@ -1048,18 +1157,14 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                       onTap: pickDate,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: _primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: _primary.withValues(alpha: 0.15)),
-                        ),
+                        decoration: AppUI.chip(color: AppColors.primarySoft, radius: 10),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.calendar_today_outlined, size: 16, color: _primary),
+                            Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.primaryDark),
                             const SizedBox(width: 8),
                             Text(formatDate(selectedDate),
-                              style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                              style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
                           ],
                         ),
                       ),
@@ -1073,13 +1178,13 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                     children: [
                       const SizedBox(width: 56),
                       ...classrooms.map((c) => Expanded(
-                        child: Center(child: Text(c, style: GoogleFonts.amiri(
+                        child: Center(child: Text(c, style: GoogleFonts.cairo(
                           fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textPrimary))),
                       )),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFE8E6E1)),
+                const Divider(height: 1, color: AppColors.borderLight),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   constraints: const BoxConstraints(maxHeight: 360),
@@ -1095,7 +1200,7 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                             SizedBox(
                               width: 56,
                               child: Text(timeToRange(hours[i]),
-                                style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                                style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
                                 textAlign: TextAlign.center),
                             ),
                             ...classrooms.map((c) => Expanded(
@@ -1120,10 +1225,10 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                           onPressed: () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            side: BorderSide(color: AppColors.border),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
                           ),
-                          child: Text('إلغاء', style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                          child: Text('إلغاء', style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -1189,12 +1294,15 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _primary,
+                            foregroundColor: AppColors.textPrimary,
+                            elevation: 0,
+                            side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
                           child: saving
-                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                              : Text('حفظ', style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary))
+                              : Text('حفظ', style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
                         ),
                       ),
                     ],

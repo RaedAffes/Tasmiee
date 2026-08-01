@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_ui.dart';
 
 const List<String> monthsAr = [
   'جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان',
@@ -121,7 +122,7 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
   Widget build(BuildContext context) {
     final firstDay = DateTime.utc(_py, _pm, 1);
     final lastDay = DateTime.utc(_py, _pm + 1, 0);
-    final startWeekday = firstDay.weekday % 7;
+    final startWeekday = firstDay.weekday - 1;
     final totalDays = lastDay.day;
 
     List<int> daysGrid() {
@@ -142,14 +143,7 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
           child: Container(
             width: double.infinity,
             constraints: const BoxConstraints(maxWidth: 380),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFFFF),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 60, offset: const Offset(0, 20)),
-                BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 8)),
-              ],
-            ),
+            decoration: AppUI.card(radius: 16),
             child: Directionality(
               textDirection: TextDirection.rtl,
               child: Padding(
@@ -167,16 +161,13 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
                           },
                           child: Container(
                             padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.background.withValues(alpha: 0.7),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
+                            decoration: AppUI.chip(color: AppColors.surface),
                             child: Icon(Icons.chevron_left_rounded, size: 22, color: AppColors.textPrimary),
                           ),
                         ),
                         Text(
                           '${monthsAr[_pm - 1]} $_py',
-                          style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                          style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                         ),
                         GestureDetector(
                           onTap: () {
@@ -185,10 +176,7 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
                           },
                           child: Container(
                             padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.background.withValues(alpha: 0.7),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
+                            decoration: AppUI.chip(color: AppColors.surface),
                             child: Icon(Icons.chevron_right_rounded, size: 22, color: AppColors.textPrimary),
                           ),
                         ),
@@ -197,10 +185,10 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
                     const SizedBox(height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: ['الأحد', 'السبت', 'الجمعة', 'الخميس', 'الأربعاء', 'الثلاثاء', 'الإثنين'].map((d) =>
+                      children: ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'].map((d) =>
                         Expanded(
                           child: Center(
-                            child: Text(d, style: GoogleFonts.amiri(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary.withValues(alpha: 0.7))),
+                            child: Text(d, style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
                           ),
                         ),
                       ).toList(),
@@ -227,13 +215,21 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
                                 width: 40, height: 40,
                                 decoration: BoxDecoration(
                                   color: isSelected ? AppColors.primary : (isToday ? AppColors.primaryLight : Colors.transparent),
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? AppColors.border
+                                        : isToday
+                                            ? AppColors.primaryLight
+                                            : Colors.transparent,
+                                    width: AppUI.borderWidth,
+                                  ),
                                 ),
                                 child: Center(
-                                  child: Text('$day', style: GoogleFonts.inter(
-                                    fontSize: 15,
-                                    fontWeight: isSelected ? FontWeight.w800 : (isToday ? FontWeight.w700 : FontWeight.w500),
-                                    color: isSelected ? Colors.white : (isToday ? AppColors.primary : AppColors.textPrimary),
+                                  child: Text('$day', style: GoogleFonts.cairo(
+                                    fontSize: 13,
+                                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+                                    color: isSelected ? AppColors.textPrimary : (isToday ? AppColors.primaryDark : AppColors.textPrimary),
                                   )),
                                 ),
                               ),

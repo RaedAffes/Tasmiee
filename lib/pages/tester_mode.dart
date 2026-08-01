@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_ui.dart';
 import '../models/competition_model.dart';
 import '../models/schedule_model.dart';
 import '../services/firestore_service.dart';
@@ -30,7 +31,7 @@ class _TesterModeState extends State<TesterMode> {
   final _auth = FirebaseAuth.instance;
   List<ScheduleModel> _schedules = [];
   Map<String, String> _userNames = {};
-  bool _loadingNames = true;
+  bool _schedulesFallbackUsed = false;
 
   bool get _canSchedule => widget.activeComp?.isActive == true;
 
@@ -40,20 +41,10 @@ class _TesterModeState extends State<TesterMode> {
       if (s.bookedBy != null) uids.add(s.bookedBy!);
       uids.add(s.userId);
     }
-    if (uids.isEmpty) {
-      if (mounted && _loadingNames) setState(() => _loadingNames = false);
-      return;
-    }
     final missing = uids.where((u) => !_userNames.containsKey(u)).toList();
-    if (missing.isEmpty) {
-      if (mounted && _loadingNames) setState(() => _loadingNames = false);
-      return;
-    }
+    if (missing.isEmpty) return;
     final names = await _service.getUserNames(missing);
-    if (mounted) setState(() {
-      _userNames.addAll(names);
-      _loadingNames = false;
-    });
+    if (mounted) setState(() => _userNames.addAll(names));
   }
 
   @override
@@ -66,12 +57,14 @@ class _TesterModeState extends State<TesterMode> {
             _buildHeader(),
             Expanded(
               child: StreamBuilder<List<ScheduleModel>>(
-                stream: _service.listenToSchedules(widget.weekStart).timeout(
+                stream: _service.listenToSchedules(widget.weekStart).map((data) {
+                  _schedulesFallbackUsed = true;
+                  return data;
+                }).timeout(
                   const Duration(seconds: 15),
                   onTimeout: (sink) {
-                    _service.getSchedulesOnce(widget.weekStart).then((list) {
-                      sink.add(list);
-                    });
+                    if (_schedulesFallbackUsed) return;
+                    _service.getSchedulesOnce(widget.weekStart).then(sink.add);
                   },
                 ),
                 builder: (context, snapshot) {
@@ -85,28 +78,34 @@ class _TesterModeState extends State<TesterMode> {
                             Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary.withValues(alpha: 0.3)),
                             const SizedBox(height: 16),
                             Text('تعذر الاتصال بقاعدة البيانات',
-                              textAlign: TextAlign.center, style: GoogleFonts.amiri(fontSize: 16, color: AppColors.textSecondary)),
+                              textAlign: TextAlign.center, style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                           ],
                         ),
                       ),
                     );
                   }
-                  if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator(color: AppColors.primary));
-                  }
                   _schedules = snapshot.data ?? [];
                   _loadUserNames();
-                  if (_loadingNames) {
-                    return const Center(child: CircularProgressIndicator(color: AppColors.primary));
-                  }
-                  return ScheduleCalendar(
-                    weekStart: widget.weekStart,
-                    schedules: _schedules,
-                    currentUserId: _auth.currentUser!.uid,
-                    userNames: _userNames,
-                    mode: 'tester',
-                    onBoxTap: _onBoxTap,
-                    onWeekChanged: _onWeekChanged,
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 420),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, child) => Opacity(
+                      opacity: t,
+                      child: Transform.translate(
+                        offset: Offset(0, (1 - t) * 28),
+                        child: child,
+                      ),
+                    ),
+                    child: ScheduleCalendar(
+                      weekStart: widget.weekStart,
+                      schedules: _schedules,
+                      currentUserId: _auth.currentUser!.uid,
+                      userNames: _userNames,
+                      mode: 'tester',
+                      onBoxTap: _onBoxTap,
+                      onWeekChanged: _onWeekChanged,
+                    ),
                   );
                 },
               ),
@@ -126,15 +125,15 @@ class _TesterModeState extends State<TesterMode> {
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
         decoration: BoxDecoration(
           color: AppColors.pendingOrangeLight,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.pendingOrange.withValues(alpha: 0.4)),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
         ),
         child: Row(
           children: [
             Icon(Icons.info_outline_rounded, size: 18, color: AppColors.pendingOrange),
             const SizedBox(width: 8),
-            Expanded(child: Text('لا توجد مسابقة نشطة، انتظر حتى يبدأ المسؤول', style: GoogleFonts.amiri(
-              fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.pendingOrange))),
+            Expanded(child: Text('لا توجد مسابقة نشطة، انتظر حتى يبدأ المسؤول', style: GoogleFonts.cairo(
+              fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.pendingOrange))),
           ],
         ),
       );
@@ -146,15 +145,10 @@ class _TesterModeState extends State<TesterMode> {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: CompetitionColors.gradient(comp.colorIndex),
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-        ),
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: CompetitionColors.gradient(comp.colorIndex).first.withValues(alpha: 0.35), blurRadius: 20, offset: const Offset(0, 8)),
-        ],
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(5, 5))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -165,40 +159,40 @@ class _TesterModeState extends State<TesterMode> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
                 ),
-                child: Icon(Icons.emoji_events_rounded, size: 22, color: Colors.white),
+                child: const Icon(Icons.emoji_events_rounded, size: 22, color: AppColors.primary),
               ),
               const SizedBox(width: 12),
               Flexible(
                 child: Text(comp.title,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white, height: 1.3),
+                  style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1.3),
                   maxLines: 2, overflow: TextOverflow.ellipsis),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.date_range_rounded, size: 16, color: Colors.white.withValues(alpha: 0.9)),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${start.day} ${monthsAr[start.month - 1]} ${start.year} — ${end.day} ${monthsAr[end.month - 1]} ${end.year}',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
-                  ),
-                ],
-              ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.date_range_rounded, size: 16, color: AppColors.textPrimary),
+                const SizedBox(width: 8),
+                Text(
+                  '${start.day} ${monthsAr[start.month - 1]} ${start.year} — ${end.day} ${monthsAr[end.month - 1]} ${end.year}',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                ),
+              ],
             ),
           ),
         ],
@@ -240,12 +234,16 @@ class _TesterModeState extends State<TesterMode> {
       return;
     }
 
-    final myOwnSchedule = _schedules.where((s) =>
+    final myOwnSlot = _schedules.where((s) =>
       s.date.day == date.day && s.date.month == date.month &&
       s.date.year == date.year && s.startTime == time &&
-      s.classroom == classroom && s.userId == uid &&
-      s.status == ScheduleStatus.available
+      s.classroom == classroom && s.userId == uid
     ).toList();
+
+    if (myOwnSlot.isNotEmpty) {
+      PremiumSnackbar.show(context, 'لا يمكنك حجز حصة مع نفسك', isError: true);
+      return;
+    }
 
     final available = _schedules.where((s) =>
       s.date.day == date.day && s.date.month == date.month &&
@@ -254,16 +252,12 @@ class _TesterModeState extends State<TesterMode> {
       s.userId != uid
     ).toList();
 
-    if (myOwnSchedule.isNotEmpty && available.isEmpty) {
-      PremiumSnackbar.show(context, 'لا يمكنك حجز وقتك', isError: true);
-      return;
-    }
-
     if (available.isEmpty) {
       PremiumSnackbar.show(context, 'لا يوجد موعد متاح', isError: true);
       return;
     }
 
+    debugPrint('[picker] classroom=$classroom available=${available.map((s) => '${s.id}/${s.userId}').join('|')}');
     if (classroom == 'أونلاين' && available.length > 1) {
       _showPresenterPicker(available);
     } else {
@@ -282,11 +276,13 @@ class _TesterModeState extends State<TesterMode> {
           child: PremiumButton(
             label: name,
             onPressed: () {
+              debugPrint('[picker] selected id=${s.id} user=${s.userId} comp=${s.competitionId} status=${s.status}');
               Navigator.pop(context);
               _confirmBooking(s);
             },
-            backgroundColor: AppColors.available,
+            backgroundColor: AppColors.primary,
             foregroundColor: AppColors.textPrimary,
+            icon: Icons.person_rounded,
           ),
         );
       }).toList(),
@@ -299,9 +295,16 @@ class _TesterModeState extends State<TesterMode> {
       title: 'تأكيد الحجز',
       message: '${schedule.date.day}/${schedule.date.month} - ${schedule.startTime} - ${schedule.classroom}',
       confirmLabel: 'تأكيد',
-      onConfirm: () {
-        _service.requestBooking(schedule.id, _auth.currentUser!.uid);
-        PremiumSnackbar.show(context, 'تم الحجز');
+      onConfirm: () async {
+        debugPrint('[picker] booking id=${schedule.id} room=${schedule.classroom} date=${schedule.date} time=${schedule.startTime}');
+        final ok = await _service.requestBooking(schedule.id, _auth.currentUser!.uid, competitionId: widget.activeComp?.id);
+        debugPrint('[picker] booking result=$ok');
+        if (!mounted) return;
+        if (ok) {
+          PremiumSnackbar.show(context, 'تم الحجز');
+        } else {
+          PremiumSnackbar.show(context, 'تعذر الحجز، هذا الموعد محجوز بالفعل', isError: true);
+        }
       },
     );
   }
@@ -314,9 +317,14 @@ class _TesterModeState extends State<TesterMode> {
       confirmLabel: 'إلغاء',
       cancelLabel: 'تراجع',
       confirmColor: AppColors.error,
-      onConfirm: () {
-        _service.cancelBooking(schedule.id);
-        PremiumSnackbar.show(context, 'تم إلغاء الحجز');
+      onConfirm: () async {
+        final ok = await _service.cancelBooking(schedule.id);
+        if (!mounted) return;
+        if (ok) {
+          PremiumSnackbar.show(context, 'تم إلغاء الحجز');
+        } else {
+          PremiumSnackbar.show(context, 'تعذر إلغاء الحجز', isError: true);
+        }
       },
     );
   }

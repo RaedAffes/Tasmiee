@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_ui.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/social_button.dart';
 
-const _primary = Color(0xFF5E8C61);
+const _primary = AppColors.primary;
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -40,11 +41,18 @@ class _SignUpPageState extends State<SignUpPage> {
         content: Text(
           message,
           textAlign: TextAlign.right,
-          style: GoogleFonts.amiri(color: Colors.white),
+          style: GoogleFonts.cairo(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.onError,
+          ),
         ),
-        backgroundColor: Colors.red.shade700,
+        backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+        ),
       ),
     );
   }
@@ -89,7 +97,6 @@ class _SignUpPageState extends State<SignUpPage> {
 
     try {
       await _auth.signInWithGoogle();
-      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } on FirebaseAuthException catch (e) {
       _showError(_auth.getArabicError(e.code));
     } catch (e) {
@@ -117,17 +124,18 @@ class _SignUpPageState extends State<SignUpPage> {
                 const SizedBox(height: 24),
                 Text(
                   'إنشاء حساب جديد',
-                  style: GoogleFonts.amiri(
+                  style: GoogleFonts.cairo(
                     fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: _primary,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'أكمل البيانات لإنشاء حسابك',
-                  style: GoogleFonts.amiri(
-                    fontSize: 14,
+                  style: GoogleFonts.cairo(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -170,12 +178,13 @@ class _SignUpPageState extends State<SignUpPage> {
                     onPressed: _loading ? null : _signUp,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor:
-                          _primary.withValues(alpha: 0.5),
+                      foregroundColor: AppColors.textPrimary,
+                      disabledBackgroundColor: AppColors.disabled,
+                      disabledForegroundColor: AppColors.textDisabled,
                       elevation: 0,
+                      side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     child: _loading
@@ -184,15 +193,15 @@ class _SignUpPageState extends State<SignUpPage> {
                             height: 22,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                             ),
                           )
                         : Text(
                             'إنشاء الحساب',
-                            style: GoogleFonts.amiri(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                            style: GoogleFonts.cairo(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
                             ),
                           ),
                   ),
@@ -200,18 +209,19 @@ class _SignUpPageState extends State<SignUpPage> {
                 const SizedBox(height: 24),
                 Row(
                   children: [
-                    const Expanded(child: Divider(color: Color(0xFFE2E2E1))),
+                    const Expanded(child: Divider(color: AppColors.borderLight, thickness: 2)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
                         'أو',
-                        style: GoogleFonts.amiri(
-                          fontSize: 14,
+                        style: GoogleFonts.cairo(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary,
                         ),
                       ),
                     ),
-                    const Expanded(child: Divider(color: Color(0xFFE2E2E1))),
+                    const Expanded(child: Divider(color: AppColors.borderLight, thickness: 2)),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -226,17 +236,18 @@ class _SignUpPageState extends State<SignUpPage> {
                     child: RichText(
                       text: TextSpan(
                         text: "لديك حساب بالفعل؟ ",
-                        style: GoogleFonts.amiri(
-                          fontSize: 14,
+                        style: GoogleFonts.cairo(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                           color: AppColors.textSecondary,
                         ),
                         children: [
                           TextSpan(
                             text: 'سجّل الدخول',
-                            style: GoogleFonts.amiri(
-                              fontSize: 14,
+                            style: GoogleFonts.cairo(
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: _primary,
+                              color: AppColors.textPrimary,
                             ),
                           ),
                         ],
@@ -297,22 +308,16 @@ class _FancyFieldState extends State<_FancyField> {
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOut,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: focused
-            ? [
-                BoxShadow(
-                  color: _primary.withValues(alpha: 0.15),
-                  blurRadius: 20,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: focused ? _primary : AppColors.borderLight,
+          width: AppUI.borderWidth,
+        ),
+        boxShadow: [
+          AppUI.hardShadow(
+            offset: focused ? const Offset(0, 3) : const Offset(0, 2),
+          ),
+        ],
       ),
       child: TextField(
         controller: widget.controller,
@@ -323,8 +328,9 @@ class _FancyFieldState extends State<_FancyField> {
         keyboardType: widget.keyboardType,
         decoration: InputDecoration(
           hintText: widget.hint,
-          hintStyle: GoogleFonts.amiri(
-            fontSize: 15,
+          hintStyle: GoogleFonts.cairo(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
             color: AppColors.textSecondary,
           ),
           suffixIcon: widget.onToggleObscure != null
@@ -347,20 +353,20 @@ class _FancyFieldState extends State<_FancyField> {
                   ),
                 ),
           filled: true,
-          fillColor: focused ? Colors.white : const Color(0xFFF8F7F5),
+          fillColor: AppColors.surface,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(10),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFE8E6E1), width: 1),
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: _primary, width: 1.5),
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide.none,
           ),
         ),
       ),

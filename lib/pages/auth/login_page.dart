@@ -2,14 +2,16 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/foundation.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_ui.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/social_button.dart';
 import '../../widgets/showcase_animation.dart';
 import 'signup_page.dart';
 
-const _primary = Color(0xFF5E8C61);
+const _primary = AppColors.primary;
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -59,7 +61,7 @@ class _NavBar extends StatelessWidget {
       child: Row(
         children: [
           const Spacer(),
-          Text('Tasmiee', style: GoogleFonts.amiri(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          Text('Tasmiee', style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(width: 10),
           const AppLogo(size: 32),
         ],
@@ -175,11 +177,18 @@ class _LoginContentState extends State<_LoginContent> {
         content: Text(
           message,
           textAlign: TextAlign.right,
-          style: GoogleFonts.amiri(color: Colors.white),
+          style: GoogleFonts.cairo(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppColors.onError,
+          ),
         ),
-        backgroundColor: Colors.red.shade700,
+        backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+        ),
       ),
     );
   }
@@ -212,10 +221,19 @@ class _LoginContentState extends State<_LoginContent> {
     try {
       await _auth.signInWithGoogle();
     } on FirebaseAuthException catch (e) {
-      _showError(_auth.getArabicError(e.code));
+      debugPrint('Login page FirebaseAuthException: ${e.code}');
+      debugPrint('Login page error message: ${e.message}');
+      if (kIsWeb) {
+        debugPrint('Login page web platform - this will show in browser console');
+      }
+      _showError('${_auth.getArabicError(e.code)} - يرجى نسخ هذا الخطأ إذا واجهت مشكلة');
     } catch (e) {
+      debugPrint('Login page catch: $e');
       if (e.toString().contains('تم إلغاء')) return;
-      _showError('حدث خطأ أثناء تسجيل الدخول بجوجل');
+      if (kIsWeb) {
+        debugPrint('Login page web platform - please check browser console for error details');
+      }
+      _showError('حدث خطأ أثناء تسجيل الدخول بجوجل: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -227,15 +245,18 @@ class _LoginContentState extends State<_LoginContent> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.background,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppUI.cardRadius),
+          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+        ),
         title: Text(
           'إعادة تعيين كلمة المرور',
           textAlign: TextAlign.center,
-          style: GoogleFonts.amiri(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: _primary,
+          style: GoogleFonts.cairo(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
           ),
         ),
         content: Column(
@@ -244,8 +265,9 @@ class _LoginContentState extends State<_LoginContent> {
             Text(
               'أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور',
               textAlign: TextAlign.center,
-              style: GoogleFonts.amiri(
+              style: GoogleFonts.cairo(
                 fontSize: 13,
+                fontWeight: FontWeight.w600,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -257,25 +279,26 @@ class _LoginContentState extends State<_LoginContent> {
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
                 hintText: 'البريد الإلكتروني',
-                hintStyle: GoogleFonts.amiri(
-                  fontSize: 14,
+                hintStyle: GoogleFonts.cairo(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
                 ),
                 filled: true,
-                fillColor: const Color(0xFFF8F7F5),
+                fillColor: AppColors.surface,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE8E6E1)),
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppColors.borderLight),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE8E6E1)),
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppColors.borderLight),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: _primary, width: 1.5),
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
                 ),
               ),
             ),
@@ -286,9 +309,10 @@ class _LoginContentState extends State<_LoginContent> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               'إلغاء',
-              style: GoogleFonts.amiri(
-                fontSize: 14,
-                color: AppColors.textSecondary,
+              style: GoogleFonts.cairo(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -298,15 +322,20 @@ class _LoginContentState extends State<_LoginContent> {
               if (email.isEmpty) {
                 ScaffoldMessenger.of(ctx).showSnackBar(
                   SnackBar(
-                    content: Text(
-                      'يرجى إدخال البريد الإلكتروني',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.amiri(color: Colors.white),
-                    ),
-                    backgroundColor: Colors.red.shade700,
+                      content: Text(
+                        'يرجى إدخال البريد الإلكتروني',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.cairo(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onError,
+                        ),
+                      ),
+                    backgroundColor: AppColors.error,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
                     ),
                   ),
                 );
@@ -322,12 +351,17 @@ class _LoginContentState extends State<_LoginContent> {
                       content: Text(
                         'تم إرسال رابط إعادة التعيين إلى بريدك الإلكتروني',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.amiri(color: Colors.white),
+                        style: GoogleFonts.cairo(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                       backgroundColor: _primary,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
                       ),
                     ),
                   );
@@ -339,12 +373,17 @@ class _LoginContentState extends State<_LoginContent> {
                       content: Text(
                         _auth.getArabicError(e.code),
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.amiri(color: Colors.white),
+                        style: GoogleFonts.cairo(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onError,
+                        ),
                       ),
-                      backgroundColor: Colors.red.shade700,
+                      backgroundColor: AppColors.error,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
                       ),
                     ),
                   );
@@ -356,12 +395,17 @@ class _LoginContentState extends State<_LoginContent> {
                       content: Text(
                         'حدث خطأ، حاول مرة أخرى',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.amiri(color: Colors.white),
+                        style: GoogleFonts.cairo(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onError,
+                        ),
                       ),
-                      backgroundColor: Colors.red.shade700,
+                      backgroundColor: AppColors.error,
                       behavior: SnackBarBehavior.floating,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
                       ),
                     ),
                   );
@@ -370,17 +414,19 @@ class _LoginContentState extends State<_LoginContent> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: _primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.textPrimary,
+              elevation: 0,
+              side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
               ),
             ),
             child: Text(
               'إرسال',
-              style: GoogleFonts.amiri(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
+              style: GoogleFonts.cairo(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -398,7 +444,7 @@ class _LoginContentState extends State<_LoginContent> {
   @override
   Widget build(BuildContext context) {
     final clampedW = widget.width.clamp(200.0, 600.0);
-    final hadithSize = (clampedW * 0.07).clamp(26.0, 44.0);
+    final hadithSize = (clampedW * 0.07).clamp(26.0, 40.0);
     final hadithRefSize = (clampedW * 0.028).clamp(11.0, 14.0);
     final subtitleSize = (clampedW * 0.035).clamp(14.0, 18.0);
     final spacing = (clampedW * 0.05).clamp(16.0, 36.0);
@@ -413,7 +459,7 @@ class _LoginContentState extends State<_LoginContent> {
           style: GoogleFonts.arefRuqaa(
             fontSize: hadithSize,
             fontWeight: FontWeight.w700,
-            color: _primary,
+            color: AppColors.primary,
             height: 1.8,
             letterSpacing: 2.0,
           ),
@@ -444,9 +490,9 @@ class _LoginContentState extends State<_LoginContent> {
             onTap: _showResetPasswordDialog,
             child: Text(
               'نسيت كلمة المرور؟',
-              style: GoogleFonts.amiri(
+              style: GoogleFonts.cairo(
                 fontSize: (hadithRefSize * 0.95).clamp(12.0, 14.0),
-                color: _primary,
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -461,11 +507,13 @@ class _LoginContentState extends State<_LoginContent> {
             onPressed: _loading ? null : _signInWithEmail,
             style: ElevatedButton.styleFrom(
               backgroundColor: _primary,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: _primary.withValues(alpha: 0.5),
+              foregroundColor: AppColors.textPrimary,
+              disabledBackgroundColor: AppColors.disabled,
+              disabledForegroundColor: AppColors.textDisabled,
               elevation: 0,
+              side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(10),
               ),
             ),
             child: _loading
@@ -474,15 +522,15 @@ class _LoginContentState extends State<_LoginContent> {
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                     ),
                   )
                 : Text(
                     'تسجيل الدخول',
-                    style: GoogleFonts.amiri(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                    style: GoogleFonts.cairo(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
                     ),
                   ),
           ),
@@ -491,18 +539,19 @@ class _LoginContentState extends State<_LoginContent> {
 
         Row(
           children: [
-            const Expanded(child: Divider(color: Color(0xFFE2E2E1))),
+            const Expanded(child: Divider(color: AppColors.borderLight, thickness: 2)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 'أو',
-                style: GoogleFonts.amiri(
+                style: GoogleFonts.cairo(
                   fontSize: (hadithRefSize * 0.9).clamp(12.0, 14.0),
+                  fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
                 ),
               ),
             ),
-            const Expanded(child: Divider(color: Color(0xFFE2E2E1))),
+            const Expanded(child: Divider(color: AppColors.borderLight, thickness: 2)),
           ],
         ),
         SizedBox(height: spacing * 0.75),
@@ -518,17 +567,18 @@ class _LoginContentState extends State<_LoginContent> {
           child: RichText(
             text: TextSpan(
               text: "ليس لديك حساب؟ ",
-              style: GoogleFonts.amiri(
+              style: GoogleFonts.cairo(
                 fontSize: (hadithRefSize * 0.95).clamp(12.0, 14.0),
+                fontWeight: FontWeight.w600,
                 color: AppColors.textSecondary,
               ),
               children: [
                 TextSpan(
                   text: 'سجّل الآن',
-                  style: GoogleFonts.amiri(
+                  style: GoogleFonts.cairo(
                     fontSize: (hadithRefSize * 0.95).clamp(12.0, 14.0),
                     fontWeight: FontWeight.w700,
-                    color: _primary,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ],
@@ -590,22 +640,16 @@ class _FancyFieldState extends State<_FancyField> {
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOut,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: focused
-            ? [
-                BoxShadow(
-                  color: _primary.withValues(alpha: 0.15),
-                  blurRadius: 20,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: focused ? _primary : AppColors.borderLight,
+          width: AppUI.borderWidth,
+        ),
+        boxShadow: [
+          AppUI.hardShadow(
+            offset: focused ? const Offset(0, 3) : const Offset(0, 2),
+          ),
+        ],
       ),
       child: TextField(
         controller: widget.controller,
@@ -616,8 +660,9 @@ class _FancyFieldState extends State<_FancyField> {
         keyboardType: widget.keyboardType,
         decoration: InputDecoration(
           hintText: widget.hint,
-          hintStyle: GoogleFonts.amiri(
+          hintStyle: GoogleFonts.cairo(
             fontSize: (widget.subtitleSize * 0.9).clamp(13.0, 16.0),
+            fontWeight: FontWeight.w600,
             color: AppColors.textSecondary,
           ),
           suffixIcon: widget.obscure
@@ -642,20 +687,20 @@ class _FancyFieldState extends State<_FancyField> {
                   ),
                 ),
           filled: true,
-          fillColor: focused ? Colors.white : const Color(0xFFF8F7F5),
+          fillColor: AppColors.surface,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(10),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFE8E6E1), width: 1),
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: _primary, width: 1.5),
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide.none,
           ),
         ),
       ),

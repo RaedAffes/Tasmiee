@@ -1,9 +1,19 @@
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+  GoogleSignIn? _googleSignIn;
+
+  GoogleSignIn get _googleSignInInstance {
+    _googleSignIn ??= GoogleSignIn(
+      serverClientId: '943981493524-o38s3e5tnveecggrclsp6mvred7bjt41.apps.googleusercontent.com',
+    );
+    return _googleSignIn!;
+  }
 
   User? get currentUser => _auth.currentUser;
 
@@ -62,9 +72,59 @@ class AuthService {
 
   Future<UserCredential> signInWithGoogle() async {
     final provider = GoogleAuthProvider();
-    final cred = await _auth.signInWithPopup(provider);
-    if (cred.user != null) _saveUserToFirestore(cred.user!);
-    return cred;
+    
+    try {
+      debugPrint('signInWithGoogle: Using popup');
+      final cred = await _auth.signInWithPopup(provider);
+      if (cred.user != null) _saveUserToFirestore(cred.user!);
+      return cred;
+    } on FirebaseAuthException catch (e, st) {
+      debugPrint('signInWithGoogle FirebaseAuthException: ${e.code}');
+      debugPrint('signInWithGoogle error message: ${e.message}');
+      debugPrint('signInWithGoogle stack trace:');
+      debugPrint(st.toString());
+      rethrow;
+    } on Exception catch (e, st) {
+      debugPrint('signInWithGoogle Exception: $e');
+      debugPrint('signInWithGoogle stack trace:');
+      debugPrint(st.toString());
+      rethrow;
+    } catch (e, st) {
+      debugPrint('signInWithGoogle unknown error: $e');
+      debugPrint('signInWithGoogle stack trace:');
+      debugPrint(st.toString());
+      rethrow;
+    }
+  }
+
+  Future<void> handleGoogleRedirect() async {
+    try {
+      debugPrint('handleGoogleRedirect: Starting redirect handling');
+      final result = await _auth.getRedirectResult();
+      if (result != null && result.user != null) {
+        debugPrint('handleGoogleRedirect: Success! User: ${result.user!.email}');
+        await _saveUserToFirestore(result.user!);
+      } else {
+        debugPrint('handleGoogleRedirect: No redirect result found');
+        if (_auth.currentUser != null) {
+          debugPrint('handleGoogleRedirect: Found current user: ${_auth.currentUser!.email}');
+          await _saveUserToFirestore(_auth.currentUser!);
+        }
+      }
+    } on FirebaseAuthException catch (e, st) {
+      debugPrint('handleGoogleRedirect FirebaseAuthException: ${e.code}');
+      debugPrint('handleGoogleRedirect error message: ${e.message}');
+      debugPrint('handleGoogleRedirect stack trace:');
+      debugPrint(st.toString());
+    } on Exception catch (e, st) {
+      debugPrint('handleGoogleRedirect Exception: $e');
+      debugPrint('handleGoogleRedirect stack trace:');
+      debugPrint(st.toString());
+    } catch (e, st) {
+      debugPrint('handleGoogleRedirect unknown error: $e');
+      debugPrint('handleGoogleRedirect stack trace:');
+      debugPrint(st.toString());
+    }
   }
 
   Future<void> resetPassword(String email) async {
@@ -72,6 +132,9 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    if (!kIsWeb) {
+      await _googleSignIn?.signOut();
+    }
     await _auth.signOut();
   }
 

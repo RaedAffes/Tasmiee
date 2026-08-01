@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/app_ui.dart';
 
 class QuranCard extends StatelessWidget {
   const QuranCard({super.key});
@@ -11,22 +12,7 @@ class QuranCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 380),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 40,
-            offset: const Offset(0, 20),
-          ),
-          BoxShadow(
-            color: const Color(0xFF5E8C61).withValues(alpha: 0.05),
-            blurRadius: 60,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+      decoration: AppUI.card(radius: 14),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -47,16 +33,13 @@ class QuranCard extends StatelessWidget {
           Text('تقييم التلاوة', style: AppTextStyles.sectionTitle),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF5E8C61).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: AppUI.chip(color: AppColors.primarySoft),
             child: Text(
               'جزء 16',
-              style: GoogleFonts.inter(
+              style: GoogleFonts.cairo(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF5E8C61),
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryDark,
               ),
             ),
           ),
@@ -73,14 +56,14 @@ class QuranCard extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 100, maxHeight: 160),
         decoration: BoxDecoration(
           color: const Color(0xFFFFFDF5),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: const Color(0xFF5E8C61).withValues(alpha: 0.2),
-            width: 2,
+            color: AppColors.primary,
+            width: AppUI.borderWidth,
           ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           child: CustomPaint(
             painter: _QuranPagePainter(),
             child: Padding(
@@ -109,33 +92,26 @@ class QuranCard extends StatelessWidget {
   Widget _buildOrnamentTop() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [const Color(0xFF5E8C61), const Color(0xFF4A7A4F)],
-        ),
-        borderRadius: BorderRadius.circular(20),
+      decoration: AppUI.chip(
+        color: AppColors.primary,
+        borderColor: AppColors.border,
+        radius: 14,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '☽',
-            style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.7)),
-          ),
+          const Icon(Icons.star_rounded, size: 12, color: AppColors.textPrimary),
           const SizedBox(width: 6),
           Text(
             'سورة طه',
-            style: GoogleFonts.amiri(
+            style: GoogleFonts.cairo(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(width: 6),
-          Text(
-            '☽',
-            style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.7)),
-          ),
+          const Icon(Icons.star_rounded, size: 12, color: AppColors.textPrimary),
         ],
       ),
     );
@@ -145,10 +121,10 @@ class QuranCard extends StatelessWidget {
     return Text(
       'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
       textAlign: TextAlign.center,
-      style: GoogleFonts.amiri(
+      style: GoogleFonts.cairo(
         fontSize: 16,
         fontWeight: FontWeight.w700,
-        color: const Color(0xFF5E8C61),
+        color: AppColors.primaryDark,
         height: 1.8,
       ),
     );
@@ -164,10 +140,11 @@ class QuranCard extends StatelessWidget {
         textDirection: TextDirection.rtl,
         textAlign: TextAlign.center,
         text: TextSpan(
-          style: GoogleFonts.amiri(
-            fontSize: 14,
+          style: GoogleFonts.cairo(
+            fontSize: 16,
             height: 1.8,
             color: AppColors.textPrimary,
+            fontWeight: FontWeight.w700,
           ),
           children: [
             _verse(' طه', false),
@@ -205,6 +182,7 @@ class QuranCard extends StatelessWidget {
       style: TextStyle(
         color: AppColors.textSecondary,
         fontSize: 12,
+        fontWeight: FontWeight.w600,
       ),
     );
   }
@@ -215,18 +193,13 @@ class QuranCard extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: const Color(0xFF5E8C61).withValues(alpha: 0.3),
-            ),
-            borderRadius: BorderRadius.circular(12),
-          ),
+          decoration: AppUI.chip(color: AppColors.surface),
           child: Text(
             '312',
-            style: GoogleFonts.amiri(
+            style: GoogleFonts.cairo(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF5E8C61),
+              fontWeight: FontWeight.w800,
+              color: AppColors.primaryDark,
             ),
           ),
         ),
@@ -254,7 +227,7 @@ class _QuranPagePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF5E8C61).withValues(alpha: 0.06)
+      ..color = AppColors.primary.withValues(alpha: 0.08)
       ..style = PaintingStyle.fill;
 
     // Corner ornaments
@@ -317,10 +290,7 @@ class _FeedbackChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: AppUI.chip(color: AppColors.surface),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -328,9 +298,9 @@ class _FeedbackChip extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: GoogleFonts.cairo(
               fontSize: 11,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),

@@ -1,5 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import '../models/schedule_model.dart';
+
+final Map<String, String> _userNamesCache = {};
 
 class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -43,31 +46,70 @@ class FirestoreService {
 
   // ── Booking ────────────────────────────────────────────────────
 
-  Future<void> requestBooking(String scheduleId, String testerId) async {
-await schedules.doc(scheduleId).update({
+  /// Books a schedule for a tester. Refuses to overwrite an existing booking
+  /// and returns `false` when the slot is no longer available, so a stale
+  /// picker selection can never silently steal another tester's session.
+  Future<bool> requestBooking(String scheduleId, String testerId, {String? competitionId}) async {
+    final ref = schedules.doc(scheduleId);
+    try {
+      final result = await _db.runTransaction((txn) async {
+        final snap = await txn.get(ref);
+        if (!snap.exists) return false;
+        final data = snap.data() as Map<String, dynamic>;
+        final status = ScheduleStatus.values[data['status'] as int? ?? 0];
+        final bookedBy = data['bookedBy'] as String?;
+        if (status != ScheduleStatus.available || bookedBy != null) return false;
+        txn.update(ref, {
           'status': ScheduleStatus.confirmed.index,
           'bookedBy': testerId,
+          'competitionId': ?competitionId,
         });
-    await _bookings.add({
-      'scheduleId': scheduleId,
-      'testerId': testerId,
-      'status': 1,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+        txn.set(_bookings.doc(), {
+          'scheduleId': scheduleId,
+          'testerId': testerId,
+          'status': 1,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        return true;
+      });
+      debugPrint('[picker] requestBooking id=$scheduleId tester=$testerId comp=$competitionId -> $result');
+      return result;
+    } catch (e) {
+      debugPrint('[picker] requestBooking FAILED id=$scheduleId err=$e');
+      return false;
+    }
   }
 
-  Future<void> cancelBooking(String scheduleId) async {
-await schedules.doc(scheduleId).update({
+  Future<bool> cancelBooking(String scheduleId) async {
+    final ref = schedules.doc(scheduleId);
+    bool ok;
+    try {
+      ok = await _db.runTransaction((txn) async {
+        final snap = await txn.get(ref);
+        if (!snap.exists) return false;
+        final data = snap.data() as Map<String, dynamic>;
+        final status = ScheduleStatus.values[data['status'] as int? ?? 0];
+        if (status != ScheduleStatus.confirmed) return false;
+        txn.update(ref, {
           'status': ScheduleStatus.available.index,
           'bookedBy': null,
         });
-    final snap = await _bookings
-        .where('scheduleId', isEqualTo: scheduleId)
-        .where('status', isEqualTo: 0)
-        .get();
-    for (final doc in snap.docs) {
-      await doc.reference.update({'status': 2});
+        return true;
+      });
+    } catch (_) {
+      return false;
     }
+    if (!ok) return false;
+    try {
+      final snap = await _bookings
+          .where('scheduleId', isEqualTo: scheduleId)
+          .where('status', isEqualTo: 0)
+          .get();
+      for (final doc in snap.docs) {
+        await doc.reference.update({'status': 2});
+      }
+    } catch (_) {}
+    return true;
   }
 
   // ── Blocking ─────────────────────────────────────────────────
@@ -238,24 +280,36 @@ await schedules.doc(scheduleId).update({
   }
 
   Future<Map<String, String>> getUserNames(List<String> uids) async {
-    final names = <String, String>{};
-    for (final uid in uids) {
+    final unique = uids.toSet().toList();
+    final missing = unique.where((u) => !_userNamesCache.containsKey(u)).toList();
+    for (var i = 0; i < missing.length; i += 10) {
+      final end = i + 10 < missing.length ? i + 10 : missing.length;
+      final chunk = missing.sublist(i, end);
       try {
-        final doc = await _db.collection('users').doc(uid).get();
-        if (doc.exists) {
-          final data = doc.data() as Map<String, dynamic>;
+        final snap = await _db
+            .collection('users')
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get();
+        for (final doc in snap.docs) {
+          final data = doc.data();
           var name = data['name'] as String?;
           if (name == null || name == 'مستخدم') {
-            name = (data['email'] as String?)?.split('@').first ?? uid;
+            name = (data['email'] as String?)?.split('@').first ?? doc.id;
           }
-          names[uid] = name;
-        } else {
-          names[uid] = uid;
+          _userNamesCache[doc.id] = name;
         }
-      } catch (_) {
-        names[uid] = uid;
+      } catch (_) {}
+      for (final uid in chunk) {
+        _userNamesCache.putIfAbsent(uid, () => uid);
       }
     }
-    return names;
+    return {for (final u in unique) u: _userNamesCache[u]!};
+  }
+
+  /// Live set of user IDs that still exist (deleted members drop out).
+  Stream<Set<String>> listenExistingUserIds() {
+    return _db.collection('users').snapshots().map(
+      (snap) => snap.docs.map((d) => d.id).toSet(),
+    );
   }
 }

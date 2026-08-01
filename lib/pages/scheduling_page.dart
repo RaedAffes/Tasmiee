@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_ui.dart';
 import '../models/competition_model.dart';
 import '../services/competition_service.dart';
 import 'presenter_mode.dart';
@@ -18,7 +19,7 @@ class SchedulingPage extends StatefulWidget {
 }
 
 class _SchedulingPageState extends State<SchedulingPage> {
-  int _currentIndex = 3;
+  int _currentIndex = 4;
   final _auth = FirebaseAuth.instance;
   final _compService = CompetitionService();
   bool _isAdmin = false;
@@ -79,26 +80,26 @@ class _SchedulingPageState extends State<SchedulingPage> {
       body: IndexedStack(
         index: _currentIndex,
         children: [
-          AccountPage(
-            isAdmin: _isAdmin,
-            activeComp: _activeComp,
-            compService: _compService,
-            appTitle: _appTitle,
-          ),
-          RankingPage(activeComp: _activeComp, compService: _compService),
-          AchievementsPage(activeComp: _activeComp, compService: _compService),
-          PresenterMode(
-            activeComp: _activeComp,
-            weekStart: _weekStart,
-            onWeekChanged: (w) => setState(() => _weekStart = w),
-          ),
-          TesterMode(
-            activeComp: _activeComp,
-            weekStart: _weekStart,
-            onWeekChanged: (w) => setState(() => _weekStart = w),
-          ),
-        ],
-      ),
+            AccountPage(
+              isAdmin: _isAdmin,
+              activeComp: _activeComp,
+              compService: _compService,
+              appTitle: _appTitle,
+            ),
+            RankingPage(activeComp: _activeComp, compService: _compService),
+            AchievementsPage(activeComp: _activeComp, compService: _compService),
+            PresenterMode(
+              activeComp: _activeComp,
+              weekStart: _weekStart,
+              onWeekChanged: (w) => setState(() => _weekStart = w),
+            ),
+            TesterMode(
+              activeComp: _activeComp,
+              weekStart: _weekStart,
+              onWeekChanged: (w) => setState(() => _weekStart = w),
+            ),
+          ],
+        ),
       bottomNavigationBar: _buildBottomNav(),
     );
   }
@@ -109,127 +110,52 @@ class _SchedulingPageState extends State<SchedulingPage> {
       (Icons.leaderboard_rounded, 'الترتيب'),
       (Icons.emoji_events_rounded, 'الإنجازات'),
       (Icons.school_rounded, 'عارض'),
-      (Icons.headphones_rounded, 'مختبر'),
+      (Icons.headphones_rounded, 'مسمع'),
     ];
 
-    const centerIndex = 2;
-    const activeColor = Color(0xFF4EA3FF);
-    const inactiveIconColor = Color(0xFF94A3B8);
-    const inactiveLabelColor = Color(0xFF94A3B8);
+    const inactiveColor = Color(0xFF8A8072);
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.all(6),
+      decoration: AppUI.card(radius: 16, shadowOffset: const Offset(0, 4)),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(items.length, (i) {
-          if (i == centerIndex) {
-            return _buildCenterButton(isSelected: _currentIndex == i);
-          }
           final isSelected = _currentIndex == i;
           return GestureDetector(
             onTap: () => setState(() => _currentIndex = i),
             behavior: HitTestBehavior.opaque,
-            child: AnimatedScale(
-              scale: isSelected ? 1.05 : 1.0,
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOut,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFDCEEFF) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      items[i].$1,
-                      size: 22,
-                      color: isSelected ? activeColor : inactiveIconColor,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: AppUI.chip(
+                color: isSelected ? AppColors.primary : Colors.transparent,
+                borderColor: isSelected ? AppColors.border : Colors.transparent,
+                radius: 12,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    items[i].$1,
+                    size: 22,
+                    color: isSelected ? AppColors.textPrimary : inactiveColor,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    items[i].$2,
+                    style: GoogleFonts.cairo(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
                     ),
-                    const SizedBox(height: 4),
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 250),
-                      style: GoogleFonts.amiri(
-                        fontSize: 10,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                        color: isSelected ? activeColor : inactiveLabelColor,
-                      ),
-                      child: Text(items[i].$2),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );
         }),
-      ),
-    );
-  }
-
-  Widget _buildCenterButton({required bool isSelected}) {
-    const activeColor = Color(0xFF4EA3FF);
-    const inactiveIconColor = Color(0xFF94A3B8);
-    const inactiveLabelColor = Color(0xFF94A3B8);
-    final color = isSelected ? activeColor : inactiveIconColor;
-
-    return GestureDetector(
-      onTap: () => setState(() => _currentIndex = 2),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        transform: Matrix4.translationValues(0, isSelected ? -12 : -8, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              width: isSelected ? 50 : 44,
-              height: isSelected ? 50 : 44,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isSelected
-                      ? [color, color.withValues(alpha: 0.7)]
-                      : [inactiveIconColor, inactiveIconColor.withValues(alpha: 0.7)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: isSelected ? 0.4 : 0.25),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Icon(Icons.emoji_events_rounded, size: 22, color: Colors.white),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              'الإنجازات',
-              style: GoogleFonts.amiri(
-                fontSize: 10,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? activeColor : inactiveLabelColor,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

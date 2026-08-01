@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/app_ui.dart';
 
 class CalendarPreview extends StatelessWidget {
   const CalendarPreview({super.key});
@@ -12,22 +13,7 @@ class CalendarPreview extends StatelessWidget {
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 380),
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 40,
-            offset: const Offset(0, 20),
-          ),
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.05),
-            blurRadius: 60,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+      decoration: AppUI.card(radius: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -65,13 +51,13 @@ class CalendarPreview extends StatelessWidget {
   }
 
   Widget _buildWeekDays() {
-    final days = ['أحد', 'سبت', 'جمعة', 'خميس', 'أربعاء', 'ثلاثاء', 'اثنين'];
+    final days = ['اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت', 'أحد'];
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: days
           .map((d) => Expanded(
                 child: Center(
-                  child: Text(d, style: AppTextStyles.calendarDay),
+                  child: Text(d, style: AppTextStyles.label),
                 ),
               ))
           .toList(),
@@ -79,8 +65,8 @@ class CalendarPreview extends StatelessWidget {
   }
 
   Widget _buildCalendarGrid() {
-    // June 2026 starts on Monday (index 6 in reversed order: Sun=0..Mon=6)
-    final startOffset = 6;
+    // June 2026 starts on Monday (index 0 in Monday-first order: Mon=0..Sun=6)
+    final startOffset = 0;
     final daysInMonth = 30;
     final selectedDay = 15;
     final bookedDays = {3, 7, 12, 19, 22, 28};
@@ -124,7 +110,7 @@ class CalendarPreview extends StatelessWidget {
   Widget _buildDivider() {
     return Container(
       height: 1,
-      color: const Color(0xFFE8E6E1),
+      color: AppColors.borderLight,
     );
   }
 
@@ -182,26 +168,16 @@ class CalendarPreview extends StatelessWidget {
   }
 
   Widget _buildConfirmButton() {
-    return SizedBox(
+    return Container(
       width: double.infinity,
       height: 30,
-      child: ElevatedButton(
-        onPressed: null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryLight.withValues(alpha: 0.5),
-          foregroundColor: AppColors.textPrimary,
-          disabledBackgroundColor: AppColors.primaryLight.withValues(alpha: 0.5),
-          disabledForegroundColor: AppColors.textPrimary,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
+      decoration: AppUI.button(color: AppColors.primaryLight, pressed: false),
+      child: Center(
         child: Text(
           'تأكيد الحجز',
-          style: GoogleFonts.inter(
+          style: GoogleFonts.cairo(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w800,
             color: AppColors.textPrimary,
           ),
         ),
@@ -220,10 +196,7 @@ class _NavArrow extends StatelessWidget {
     return Container(
       width: 28,
       height: 28,
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: AppUI.chip(color: AppColors.surface),
       child: Icon(icon, size: 18, color: AppColors.textSecondary),
     );
   }
@@ -250,7 +223,7 @@ class _CalendarDay extends StatelessWidget {
       textColor = AppColors.textPrimary;
     } else if (isBooked) {
       bgColor = AppColors.booked;
-      textColor = AppColors.textSecondary;
+      textColor = AppColors.bookedText;
     } else {
       bgColor = Colors.transparent;
       textColor = AppColors.textPrimary;
@@ -258,25 +231,26 @@ class _CalendarDay extends StatelessWidget {
 
     return Center(
       child: Container(
-        width: 22,
-        height: 22,
+        width: 24,
+        height: 24,
         decoration: BoxDecoration(
           color: bgColor,
-          borderRadius: BorderRadius.circular(10),
-          border: !isBooked && !isSelected
-              ? null
-              : Border.all(
-                  color: isSelected
-                      ? AppColors.accent.withValues(alpha: 0.6)
-                      : Colors.transparent,
-                ),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.border
+                : isBooked
+                    ? AppColors.borderLight
+                    : Colors.transparent,
+            width: AppUI.borderWidth,
+          ),
         ),
         child: Center(
           child: Text(
             '$day',
             style: AppTextStyles.calendarDay.copyWith(
               color: textColor,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
             ),
           ),
         ),
@@ -305,24 +279,31 @@ class _TimeSlot extends StatelessWidget {
             : AppColors.available;
 
     final textColor = !available
-        ? AppColors.textSecondary
+        ? AppColors.bookedText
         : selected
-            ? AppColors.textSecondary
+            ? AppColors.textPrimary
             : AppColors.textPrimary;
+
+    final borderColor = !available
+        ? AppColors.borderLight
+        : selected
+            ? AppColors.border
+            : AppColors.border;
 
     return Expanded(
       child: Container(
         height: 24,
         decoration: BoxDecoration(
           color: bgColor,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: borderColor, width: AppUI.borderWidth),
         ),
         child: Center(
           child: Text(
             time,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            style: GoogleFonts.cairo(
+              fontSize: 11,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
               color: textColor,
             ),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/app_ui.dart';
 
 class SettingsTile extends StatelessWidget {
   final IconData icon;
@@ -30,9 +31,9 @@ class SettingsTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           splashColor: iconBgColor.withValues(alpha: 0.15),
           highlightColor: iconBgColor.withValues(alpha: 0.06),
@@ -44,10 +45,7 @@ class SettingsTile extends StatelessWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: BoxDecoration(
-                    color: iconBgColor,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  decoration: AppUI.chip(color: iconBgColor, radius: 10),
                   child: Icon(
                     icon,
                     size: 22,
@@ -62,7 +60,7 @@ class SettingsTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: AppTextStyles.cardTitle.copyWith(
+                        style: AppTextStyles.sectionTitle.copyWith(
                           color: isDestructive ? AppColors.error : AppColors.textPrimary,
                         ),
                       ),

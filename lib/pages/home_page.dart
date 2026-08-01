@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_ui.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -23,30 +24,35 @@ class HomePage extends StatelessWidget {
                 Container(
                   width: 80,
                   height: 80,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(24),
+                  decoration: AppUI.chip(
+                    color: AppColors.primary,
+                    borderColor: AppColors.border,
+                    radius: 20,
                   ),
                   child: Center(
-                    child: Text(
-                      user?.displayName?.isNotEmpty == true
-                          ? user!.displayName![0].toUpperCase()
-                          : '👤',
-                      style: GoogleFonts.amiri(
-                        fontSize: 36,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
+                    child: user?.displayName?.isNotEmpty == true
+                        ? Text(
+                            user!.displayName![0].toUpperCase(),
+                            style: GoogleFonts.cairo(
+                              fontSize: 36,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.person_outline_rounded,
+                            size: 40,
+                            color: AppColors.textPrimary,
+                          ),
                   ),
                 ),
                 const SizedBox(height: 24),
                 Text(
                   'مرحباً، ${user?.displayName ?? 'طالب'}',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.amiri(
+                  style: GoogleFonts.cairo(
                     fontSize: 28,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -54,8 +60,9 @@ class HomePage extends StatelessWidget {
                 Text(
                   user?.email ?? '',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
+                  style: GoogleFonts.cairo(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -71,18 +78,15 @@ class HomePage extends StatelessWidget {
                       backgroundColor: AppColors.surface,
                       foregroundColor: AppColors.textPrimary,
                       elevation: 0,
-                      side: const BorderSide(
-                        color: Color(0xFFE2E2E1),
-                        width: 1.5,
-                      ),
+                      side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     child: Text(
                       'تسجيل الخروج',
-                      style: GoogleFonts.amiri(
-                        fontSize: 16,
+                      style: GoogleFonts.cairo(
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textPrimary,
                       ),

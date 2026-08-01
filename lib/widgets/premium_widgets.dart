@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/app_ui.dart';
 
 // ── Premium Card ──────────────────────────────────────────────
 
@@ -16,7 +17,7 @@ class PremiumCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding,
-    this.borderRadius = 20,
+    this.borderRadius = 14,
     this.onTap,
     this.color,
   });
@@ -27,18 +28,8 @@ class PremiumCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        padding: padding ?? const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: color ?? AppColors.surface,
-          borderRadius: BorderRadius.circular(borderRadius),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
+        padding: padding ?? const EdgeInsets.all(16),
+        decoration: AppUI.card(color: color, radius: borderRadius),
         child: child,
       ),
     );
@@ -47,7 +38,7 @@ class PremiumCard extends StatelessWidget {
 
 // ── Premium Button ────────────────────────────────────────────
 
-class PremiumButton extends StatelessWidget {
+class PremiumButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final Color? backgroundColor;
@@ -68,31 +59,54 @@ class PremiumButton extends StatelessWidget {
   });
 
   @override
+  State<PremiumButton> createState() => _PremiumButtonState();
+}
+
+class _PremiumButtonState extends State<PremiumButton> {
+  bool _pressed = false;
+
+  void _onTapDown(_) => setState(() => _pressed = true);
+  void _onTapUp(_) => setState(() => _pressed = false);
+  void _onTapCancel() => setState(() => _pressed = false);
+
+  @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: height,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor ?? AppColors.primary,
-          foregroundColor: foregroundColor ?? Colors.white,
-          disabledBackgroundColor: (backgroundColor ?? AppColors.primary).withValues(alpha: 0.5),
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-        child: isLoading
-            ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: 20),
-                    const SizedBox(width: 8),
+    final enabled = widget.onPressed != null && !widget.isLoading;
+    final bg = widget.backgroundColor ??
+        (enabled ? AppColors.primary : AppColors.disabled);
+    final fg = widget.foregroundColor ?? AppColors.textPrimary;
+
+    return GestureDetector(
+      onTapDown: enabled ? _onTapDown : null,
+      onTapUp: enabled ? _onTapUp : null,
+      onTapCancel: enabled ? _onTapCancel : null,
+      onTap: widget.onPressed,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 80),
+        width: double.infinity,
+        height: widget.height,
+        decoration: AppUI.button(color: bg, pressed: _pressed),
+        child: Center(
+          child: widget.isLoading
+              ? SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5, color: fg),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (widget.icon != null) ...[
+                      Icon(widget.icon, size: 20, color: fg),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      widget.label,
+                      style: AppTextStyles.button.copyWith(color: fg),
+                    ),
                   ],
-                  Text(label, style: AppTextStyles.button),
-                ],
-              ),
+                ),
+        ),
       ),
     );
   }
@@ -108,13 +122,13 @@ class PremiumSnackbar {
           children: [
             Icon(
               isError ? Icons.error_outline_rounded : Icons.check_circle_rounded,
-              color: Colors.white,
+              color: isError ? AppColors.onError : AppColors.textPrimary,
               size: 20,
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(message, textAlign: TextAlign.right,
-                style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w700, color: isError ? AppColors.onError : AppColors.textPrimary)),
             ),
           ],
         ),
@@ -122,7 +136,10 @@ class PremiumSnackbar {
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+        ),
         duration: const Duration(seconds: 3),
       ),
     );
@@ -143,12 +160,15 @@ class PremiumDialog {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppUI.cardRadius),
+          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+        ),
         backgroundColor: AppColors.surface,
         title: Text(title, textAlign: TextAlign.center,
-          style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+          style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
         content: Text(message, textAlign: TextAlign.center,
-          style: GoogleFonts.amiri(fontSize: 15, color: AppColors.textSecondary)),
+          style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
         actionsPadding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         actions: [
           Row(
@@ -160,11 +180,11 @@ class PremiumDialog {
                     onPressed: () => Navigator.pop(ctx, false),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.textSecondary,
-                      side: BorderSide(color: AppColors.border),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: Text(cancelLabel,
-                      style: GoogleFonts.amiri(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                      style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
                   ),
                 ),
               ),
@@ -179,12 +199,13 @@ class PremiumDialog {
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: confirmColor ?? AppColors.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppColors.textPrimary,
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: Text(confirmLabel,
-                      style: GoogleFonts.amiri(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                      style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w800, color: confirmColor == AppColors.error ? AppColors.onError : AppColors.textPrimary)),
                   ),
                 ),
               ),
@@ -206,23 +227,61 @@ class PremiumBottomSheet {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      backgroundColor: AppColors.surface,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 40, height: 4,
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
-            ),
-            const SizedBox(height: 20),
-            Text(title, style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-            const SizedBox(height: 20),
-            ...items,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+          border: const Border(
+            top: BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+            left: BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+            right: BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+          ),
+          boxShadow: [
+            AppUI.hardShadow(color: AppColors.border, offset: const Offset(0, -6)),
           ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 5,
+                decoration: AppUI.chip(
+                  color: AppColors.border,
+                  borderColor: AppColors.border,
+                  radius: 3,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: AppUI.chip(color: AppColors.primary, radius: 8),
+                    child: const Icon(Icons.people_rounded, size: 18, color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(title, style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const Divider(height: 2, thickness: 2, color: AppColors.border),
+              const SizedBox(height: 14),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: items,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -241,14 +300,9 @@ class ModeBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 3)),
-        ],
-      ),
-      child: Text(label, style: GoogleFonts.amiri(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+      decoration: AppUI.chip(color: color, radius: 10),
+      child: Text(label,
+        style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
     );
   }
 }
@@ -269,6 +323,7 @@ class SkeletonBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.disabled,
         borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(color: AppColors.borderLight),
       ),
     );
   }

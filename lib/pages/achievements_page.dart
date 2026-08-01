@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_ui.dart';
 import '../models/competition_model.dart';
 import '../models/schedule_model.dart';
 import '../services/competition_service.dart';
@@ -98,15 +99,12 @@ class _AchievementsPageState extends State<AchievementsPage> {
   Widget _buildNoActiveBanner() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(24, 40, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary.withValues(alpha: 0.08), AppColors.primary.withValues(alpha: 0.02)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(5, 5))],
       ),
       child: Column(
         children: [
@@ -114,18 +112,19 @@ class _AchievementsPageState extends State<AchievementsPage> {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.primary.withValues(alpha: 0.1),
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
             ),
-            child: Icon(Icons.emoji_events_rounded, size: 36, color: AppColors.primary.withValues(alpha: 0.6)),
+            child: const Icon(Icons.emoji_events_rounded, size: 36, color: AppColors.primaryDark),
           ),
           const SizedBox(height: 16),
           Text(
             'لا يوجد برنامج تسميع حالي',
             textAlign: TextAlign.center,
-            style: GoogleFonts.amiri(
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
+            style: GoogleFonts.cairo(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
               color: AppColors.textPrimary,
             ),
           ),
@@ -133,9 +132,9 @@ class _AchievementsPageState extends State<AchievementsPage> {
           Text(
             'ستظهر إنجازاتك هنا عند بدء مسابقة جديدة',
             textAlign: TextAlign.center,
-            style: GoogleFonts.amiri(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
+            style: GoogleFonts.cairo(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
             ),
           ),
@@ -145,75 +144,56 @@ class _AchievementsPageState extends State<AchievementsPage> {
   }
 
   Widget _buildBanner(CompetitionModel comp) {
-    final colors = CompetitionColors.gradient(comp.colorIndex);
     return Container(
       width: double.infinity,
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: colors,
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-        ),
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(color: colors.first.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10)),
-        ],
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(6, 6))],
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Positioned(top: -30, right: -30,
-            child: Container(width: 110, height: 110,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.07)))),
-          Positioned(bottom: -24, left: -24,
-            child: Container(width: 90, height: 90,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.05)))),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.emoji_events_rounded, size: 22, color: Colors.white),
-                    ),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(comp.title,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white, height: 1.3),
-                        maxLines: 2, overflow: TextOverflow.ellipsis),
-                    ),
-                  ],
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
                 ),
-                const SizedBox(height: 12),
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.date_range_rounded, size: 16, color: Colors.white.withValues(alpha: 0.9)),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${_formatDate(comp.startDate)} — ${_formatDate(comp.endDate)}',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
-                        ),
-                      ],
-                    ),
-                  ),
+                child: const Icon(Icons.emoji_events_rounded, size: 22, color: AppColors.primary),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(comp.title,
+                  textAlign: TextAlign.center,
+                      style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1.3),
+                  maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.date_range_rounded, size: 16, color: AppColors.textPrimary),
+                const SizedBox(width: 8),
+                Text(
+                  '${_formatDate(comp.startDate)} — ${_formatDate(comp.endDate)}',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                 ),
               ],
             ),
@@ -225,14 +205,23 @@ class _AchievementsPageState extends State<AchievementsPage> {
 
   // ── Active competition content ──────────────────────────────
 
+  Stream<List<ScheduleModel>> _confirmedStream(CompetitionModel comp) {
+    var fallbackUsed = false;
+    return _service.listenConfirmedSchedules(comp.id).map((data) {
+      fallbackUsed = true;
+      return data;
+    }).timeout(
+      const Duration(seconds: 15),
+      onTimeout: (sink) {
+        if (fallbackUsed) return;
+        _service.getConfirmedSchedulesOnce(comp.id).then(sink.add);
+      },
+    );
+  }
+
   Widget _buildActiveContent(CompetitionModel comp) {
     return StreamBuilder<List<ScheduleModel>>(
-      stream: _service.listenConfirmedSchedules(comp.id).timeout(
-        const Duration(seconds: 15),
-        onTimeout: (sink) {
-          _service.getConfirmedSchedulesOnce(comp.id).then(sink.add);
-        },
-      ),
+      stream: _confirmedStream(comp),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
@@ -244,7 +233,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
                   Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textSecondary.withValues(alpha: 0.3)),
                   const SizedBox(height: 16),
                   Text('تعذر الاتصال بقاعدة البيانات',
-                    textAlign: TextAlign.center, style: GoogleFonts.amiri(fontSize: 16, color: AppColors.textSecondary)),
+                    textAlign: TextAlign.center, style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                 ],
               ),
             ),
@@ -257,7 +246,16 @@ class _AchievementsPageState extends State<AchievementsPage> {
         final uid = _uid;
         final mySlots = schedules.where((s) => s.userId == uid).toList();
         final mySessions = schedules.where((s) => s.bookedBy == uid).toList();
-        _loadNames([...mySlots.map((s) => s.userId), ...mySessions.map((s) => s.userId), ...mySessions.map((s) => s.bookedBy ?? '')]);
+        debugPrint('[ach] comp=${comp.id} confirmedCount=${schedules.length} mySlots=${mySlots.length} mySessions=${mySessions.length}');
+        for (final s in schedules) {
+          debugPrint('[ach] sched id=${s.id} status=${s.status} comp=${s.competitionId} user=${s.userId} bookedBy=${s.bookedBy} room=${s.classroom}');
+        }
+        _loadNames([
+          ...mySlots.map((s) => s.userId),
+          ...mySlots.map((s) => s.bookedBy ?? ''),
+          ...mySessions.map((s) => s.userId),
+          ...mySessions.map((s) => s.bookedBy ?? ''),
+        ]);
         if (_loadingNames) {
           return const Center(child: CircularProgressIndicator(color: AppColors.primary));
         }
@@ -277,7 +275,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
             else
               _buildCardsWrap(mySlots.map((s) => _buildSlotCard(s)).toList()),
             const SizedBox(height: 28),
-            _buildSectionTitle('إنجازاتي كمختبر', 'الجلسات المقبولة — نقطة عن كل حزب ناجح'),
+            _buildSectionTitle('إنجازاتي كمسمع', 'الجلسات المقبولة — نقطة عن كل حزب ناجح'),
             const SizedBox(height: 12),
             if (mySessions.isEmpty)
               _buildEmptyState('لا توجد جلسات مقبولة بعد')
@@ -293,11 +291,11 @@ class _AchievementsPageState extends State<AchievementsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(title, textAlign: TextAlign.center, style: GoogleFonts.amiri(
+        Text(title, textAlign: TextAlign.center, style: GoogleFonts.cairo(
           fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         const SizedBox(height: 3),
-        Text(subtitle, textAlign: TextAlign.center, style: GoogleFonts.inter(
-          fontSize: 11, fontWeight: FontWeight.w400, color: AppColors.textSecondary)),
+        Text(subtitle, textAlign: TextAlign.center, style: GoogleFonts.cairo(
+          fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
       ],
     );
   }
@@ -308,12 +306,12 @@ class _AchievementsPageState extends State<AchievementsPage> {
       padding: const EdgeInsets.symmetric(vertical: 24),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
       ),
       child: Center(
-        child: Text(message, style: GoogleFonts.amiri(
-          fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+        child: Text(message, style: GoogleFonts.cairo(
+          fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
       ),
     );
   }
@@ -334,9 +332,9 @@ class _AchievementsPageState extends State<AchievementsPage> {
         Expanded(
           child: _buildPointCard(
             icon: Icons.headphones_rounded,
-            iconBg: AppColors.confirmedGreen.withValues(alpha: 0.12),
-            iconColor: AppColors.confirmedGreen,
-            label: 'نقاط المختبر',
+            iconBg: AppColors.primary.withValues(alpha: 0.12),
+            iconColor: AppColors.primary,
+            label: 'نقاط المسمع',
             value: '$testerPoints',
           ),
         ),
@@ -356,23 +354,25 @@ class _AchievementsPageState extends State<AchievementsPage> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 6)),
-        ],
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(4, 4))],
       ),
       child: Column(
         children: [
           Container(
             width: 44, height: 44,
-            decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+            ),
             child: Icon(icon, size: 22, color: iconColor),
           ),
           const SizedBox(height: 10),
-          Text(value, style: GoogleFonts.inter(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1)),
+          Text(value, style: GoogleFonts.cairo(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1)),
           const SizedBox(height: 6),
-          Text(label, textAlign: TextAlign.center, style: GoogleFonts.amiri(
-            fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          Text(label, textAlign: TextAlign.center, style: GoogleFonts.cairo(
+            fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
         ],
       ),
     );
@@ -392,16 +392,14 @@ class _AchievementsPageState extends State<AchievementsPage> {
   }
 
   Widget _buildSlotCard(ScheduleModel s) {
+    final testerName = _userNames[s.bookedBy] ?? (s.bookedBy == null ? '…' : s.bookedBy!);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.confirmedGreenLight, AppColors.confirmedGreenLight.withValues(alpha: 0.5)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.confirmedGreen.withValues(alpha: 0.35)),
+        color: AppColors.confirmedGreenLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,10 +409,11 @@ class _AchievementsPageState extends State<AchievementsPage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: AppColors.confirmedGreen.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
                 ),
-                child: Text(_timeRange(s.startTime), style: GoogleFonts.inter(
+                child: Text(_timeRange(s.startTime), style: GoogleFonts.cairo(
                   fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.confirmedGreen)),
               ),
               const Spacer(),
@@ -422,11 +421,14 @@ class _AchievementsPageState extends State<AchievementsPage> {
             ],
           ),
           const SizedBox(height: 10),
-          Text(s.classroom, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.amiri(
+          Text(s.classroom, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
             fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
           const SizedBox(height: 2),
-          Text(_formatDate(s.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
-            fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+          Text('مع: $testerName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+            fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          const SizedBox(height: 2),
+          Text(_formatDate(s.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+            fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
         ],
       ),
     );
@@ -439,13 +441,10 @@ class _AchievementsPageState extends State<AchievementsPage> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.primarySoft, AppColors.primaryUltraLight],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.35)),
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+          boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,10 +454,11 @@ class _AchievementsPageState extends State<AchievementsPage> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
                   ),
-                  child: Text(_timeRange(s.startTime), style: GoogleFonts.inter(
+                  child: Text(_timeRange(s.startTime), style: GoogleFonts.cairo(
                     fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary)),
                 ),
                 const Spacer(),
@@ -466,21 +466,25 @@ class _AchievementsPageState extends State<AchievementsPage> {
               ],
             ),
             const SizedBox(height: 10),
-            Text(s.classroom, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.amiri(
+            Text(s.classroom, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
               fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
             const SizedBox(height: 2),
-            Text('جلسة مع: $presenterName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
-              fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+            Text('جلسة مع: $presenterName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+              fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+            const SizedBox(height: 2),
+            Text(_formatDate(s.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+              fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(10),
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
               ),
               child: Center(
-                child: Text('${s.successfulParties} حزب ناجح', style: GoogleFonts.amiri(
+                child: Text('${s.successfulParties} حزب ناجح', style: GoogleFonts.cairo(
                   fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
               ),
             ),
@@ -502,15 +506,18 @@ class _AchievementsPageState extends State<AchievementsPage> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) {
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+            ),
             backgroundColor: AppColors.surface,
             title: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.headphones_rounded, size: 22, color: AppColors.primary),
                 const SizedBox(width: 10),
-                Text('تسجيل الأحزاب الناجحة', textAlign: TextAlign.center, style: GoogleFonts.amiri(
-                  fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                Text('تسجيل الأحزاب الناجحة', textAlign: TextAlign.center, style: GoogleFonts.cairo(
+                  fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
               ],
             ),
             content: Column(
@@ -521,17 +528,17 @@ class _AchievementsPageState extends State<AchievementsPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
                     color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
                   ),
                   child: Column(
                     children: [
                       Text('${_formatDate(s.date)} — ${_timeRange(s.startTime)} — ${s.classroom}',
-                        textAlign: TextAlign.center, style: GoogleFonts.amiri(
-                          fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                        textAlign: TextAlign.center, style: GoogleFonts.cairo(
+                          fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                       const SizedBox(height: 3),
-                      Text('العارض: $presenterName', textAlign: TextAlign.center, style: GoogleFonts.inter(
-                        fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+                      Text('العارض: $presenterName', textAlign: TextAlign.center, style: GoogleFonts.cairo(
+                        fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
@@ -541,8 +548,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
                     color: AppColors.pendingOrangeLight,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.pendingOrange.withValues(alpha: 0.3)),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
                   ),
                   child: Row(
                     children: [
@@ -550,14 +557,14 @@ class _AchievementsPageState extends State<AchievementsPage> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text('الحزب الناجح هو الذي لم يتجاوز 10 اشعارات',
-                          style: GoogleFonts.amiri(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.pendingOrange)),
+                          style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.pendingOrange)),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text('عدد الأحزاب الناجحة', style: GoogleFonts.amiri(
-                  fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                Text('عدد الأحزاب الناجحة', style: GoogleFonts.cairo(
+                  fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -569,7 +576,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
                     SizedBox(
                       width: 110,
                       child: Center(
-                        child: Text('$count', style: GoogleFonts.inter(
+                        child: Text('$count', style: GoogleFonts.cairo(
                           fontSize: 40, fontWeight: FontWeight.w800, color: AppColors.primary, height: 1)),
                       ),
                     ),
@@ -592,10 +599,10 @@ class _AchievementsPageState extends State<AchievementsPage> {
                         onPressed: () => Navigator.pop(ctx),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.textSecondary,
-                          side: BorderSide(color: AppColors.border),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          side: BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        child: Text('إلغاء', style: GoogleFonts.amiri(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        child: Text('إلغاء', style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                       ),
                     ),
                   ),
@@ -616,13 +623,14 @@ class _AchievementsPageState extends State<AchievementsPage> {
                               },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.textPrimary,
                           elevation: 0,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         child: saving
-                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : Text('حفظ', style: GoogleFonts.amiri(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
+                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary))
+                            : Text('حفظ', style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
                       ),
                     ),
                   ),
@@ -636,24 +644,18 @@ class _AchievementsPageState extends State<AchievementsPage> {
   }
 
   Widget _buildStepperButton({required IconData icon, required VoidCallback? onTap}) {
+    final enabled = onTap != null;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 52, height: 52,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: onTap == null
-                ? [AppColors.disabled, AppColors.disabled]
-                : [AppColors.primary, AppColors.primary.withValues(alpha: 0.8)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          shape: BoxShape.circle,
-          boxShadow: onTap == null
-              ? null
-              : [BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
+          color: enabled ? AppColors.primary : AppColors.disabled,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+          boxShadow: enabled ? [AppUI.hardShadow(offset: const Offset(3, 3))] : null,
         ),
-        child: Icon(icon, size: 26, color: onTap == null ? AppColors.textDisabled : Colors.white),
+        child: Icon(icon, size: 26, color: enabled ? AppColors.surface : AppColors.textDisabled),
       ),
     );
   }
@@ -680,9 +682,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
+                AppUI.sectionHeader(
                   oldComps.length > 1 ? 'إنجازات سابقة' : 'إنجاز سابق',
-                  style: GoogleFonts.amiri(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 12),
                 ...oldComps.map((comp) {
@@ -707,11 +708,10 @@ class _AchievementsPageState extends State<AchievementsPage> {
 
   Future<void> _showHistoryDialog(CompetitionModel comp, AchievementHistory history) async {
     final uid = _uid;
-    final colors = CompetitionColors.gradient(comp.colorIndex);
     final myPresenter = history.presenterAchievements[uid] ?? 0;
     final myTester = history.testerAchievements[uid] ?? 0;
-    final myPresenterSessions = history.presenterSessions[uid] ?? [];
-    final myTesterSessions = history.testerSessions[uid] ?? [];
+    final myPresenterSessions = (history.presenterSessions[uid] ?? []).reversed.toList();
+    final myTesterSessions = (history.testerSessions[uid] ?? []).reversed.toList();
 
     await _loadNames(myTesterSessions.map((s) => s.presenterId).toList());
     if (!mounted) return;
@@ -721,82 +721,72 @@ class _AchievementsPageState extends State<AchievementsPage> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [colors[0].withValues(alpha: 0.04), AppColors.background],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: const BoxDecoration(
+          color: AppColors.border,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40, height: 4,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: colors[0].withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                Center(
-                  child: Container(
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+          ),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+                      boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
                     ),
-                    child: const Center(
-                      child: Icon(Icons.emoji_events_rounded, size: 32, color: Colors.white),
-                    ),
+                    child: const Icon(Icons.emoji_events_rounded, size: 32, color: AppColors.surface),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  comp.title,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.amiri(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${_formatDate(comp.startDate)} — ${_formatDate(comp.endDate)}',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 24),
-                _buildHistoryStat(
-                  icon: Icons.record_voice_over_rounded,
-                  color: AppColors.primary,
-                  label: 'إنجازي كعارض',
-                  value: myPresenter,
-                  unit: 'نقطة',
-                  detail: myPresenterSessions.isNotEmpty ? '${myPresenterSessions.length} موعد مقبول' : null,
-                ),
-                if (myPresenterSessions.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  ...myPresenterSessions.map((s) => _buildHistorySessionRow(s, colors, isTester: false)),
+                  Text(
+                    comp.title,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_formatDate(comp.startDate)} — ${_formatDate(comp.endDate)}',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 24),
+                  _buildHistoryStat(
+                    icon: Icons.record_voice_over_rounded,
+                    color: AppColors.primary,
+                    label: 'إنجازي كعارض',
+                    value: myPresenter,
+                    unit: 'نقطة',
+                    detail: myPresenterSessions.isNotEmpty ? '${myPresenterSessions.length} موعد مقبول' : null,
+                  ),
+                  if (myPresenterSessions.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    ...myPresenterSessions.map((s) => _buildHistorySessionRow(s, isTester: false)),
+                  ],
+                  const SizedBox(height: 14),
+                  _buildHistoryStat(
+                    icon: Icons.headphones_rounded,
+                    color: AppColors.gold,
+                    label: 'إنجازي كمسمع',
+                    value: myTester,
+                    unit: 'نقطة',
+                    detail: myTesterSessions.isNotEmpty ? '${myTesterSessions.length} جلسة' : null,
+                  ),
+                  if (myTesterSessions.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    ...myTesterSessions.map((s) => _buildHistorySessionRow(s, isTester: true)),
+                  ],
                 ],
-                const SizedBox(height: 14),
-                _buildHistoryStat(
-                  icon: Icons.headphones_rounded,
-                  color: AppColors.confirmedGreen,
-                  label: 'إنجازي كمختبر',
-                  value: myTester,
-                  unit: 'نقطة',
-                  detail: myTesterSessions.isNotEmpty ? '${myTesterSessions.length} جلسة' : null,
-                ),
-                if (myTesterSessions.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  ...myTesterSessions.map((s) => _buildHistorySessionRow(s, colors, isTester: true)),
-                ],
-              ],
+              ),
             ),
           ),
         ),
@@ -804,28 +794,32 @@ class _AchievementsPageState extends State<AchievementsPage> {
     );
   }
 
-  Widget _buildHistorySessionRow(AchievementSession s, List<Color> colors, {required bool isTester}) {
+  Widget _buildHistorySessionRow(AchievementSession s, {required bool isTester}) {
     final presenterName = isTester ? (_userNames[s.presenterId] ?? (s.presenterId.isEmpty ? 'عارض' : s.presenterId)) : null;
-    final accent = isTester ? AppColors.confirmedGreen : AppColors.primary;
+    final accent = isTester ? AppColors.gold : AppColors.primary;
+    final accentBg = isTester ? accent : accent.withValues(alpha: 0.12);
+    final accentContent = isTester ? AppColors.textPrimary : accent;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors[0].withValues(alpha: 0.15)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
       ),
       child: Row(
         children: [
           Container(
             width: 40, height: 40,
-            decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+              color: accentBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+            ),
             child: Icon(
               isTester ? Icons.headphones_rounded : Icons.record_voice_over_rounded,
-              size: 20, color: accent,
+              size: 20, color: accentContent,
             ),
           ),
           const SizedBox(width: 12),
@@ -834,12 +828,12 @@ class _AchievementsPageState extends State<AchievementsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${_formatDate(s.date)} — ${_timeRange(s.startTime)} — ${s.classroom}',
-                  maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.amiri(
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
                     fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                 if (isTester) ...[
                   const SizedBox(height: 2),
-                  Text('جلسة مع: $presenterName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
-                    fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+                  Text('جلسة مع: $presenterName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+                    fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
                 ],
               ],
             ),
@@ -848,9 +842,13 @@ class _AchievementsPageState extends State<AchievementsPage> {
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-              child: Text('${s.parties} حزب', style: GoogleFonts.amiri(
-                fontSize: 12, fontWeight: FontWeight.w700, color: accent)),
+              decoration: BoxDecoration(
+                color: accentBg,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+              ),
+              child: Text('${s.parties} حزب', style: GoogleFonts.cairo(
+                fontSize: 12, fontWeight: FontWeight.w800, color: accentContent)),
             ),
           ],
         ],
@@ -866,38 +864,41 @@ class _AchievementsPageState extends State<AchievementsPage> {
     required String unit,
     String? detail,
   }) {
+    final isGold = color == AppColors.gold;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(color: color.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 6)),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(4, 4))],
       ),
       child: Row(
         children: [
           Container(
             width: 44, height: 44,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, size: 22, color: color),
+            decoration: BoxDecoration(
+              color: isGold ? color : color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+            ),
+            child: Icon(icon, size: 22, color: isGold ? AppColors.textPrimary : color),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: GoogleFonts.amiri(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                Text(label, style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                 if (detail != null) ...[
                   const SizedBox(height: 2),
-                  Text(detail, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+                  Text(detail, style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
                 ],
               ],
             ),
           ),
-          Text('$value $unit', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
+          Text('$value $unit', style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
         ],
       ),
     );
@@ -928,84 +929,63 @@ class _AchievementBadge extends StatelessWidget {
       onTap: hasHistory ? onTap : null,
       child: Container(
         width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: colors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(color: colors[0].withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 8)),
-          ],
+          color: colors[0],
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+          boxShadow: [AppUI.hardShadow(offset: const Offset(5, 5))],
         ),
-        child: Stack(
+        child: Column(
           children: [
-            Positioned(
-              top: -24,
-              right: -24,
-              child: Container(
-                width: 90,
-                height: 90,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.08),
+            Row(
+              children: [
+                Container(
+                  width: 54, height: 54,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+                  ),
+                  child: const Icon(
+                    Icons.emoji_events_rounded,
+                    size: 30,
+                    color: AppColors.primary,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(comp.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+                        fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1.25)),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${_formatDate(comp.startDate)} — ${_formatDate(comp.endDate)}',
+                        style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-              child: Row(
-                children: [
-                  Container(
-                    width: 46, height: 46,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                    child: Icon(
-                      Icons.emoji_events_rounded,
-                      size: 22,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(comp.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: GoogleFonts.amiri(
-                          fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white, height: 1.25)),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${_formatDate(comp.startDate)} — ${_formatDate(comp.endDate)}',
-                          style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500, color: Colors.white.withValues(alpha: 0.8)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (hasHistory)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text('إنجازاتي', style: GoogleFonts.amiri(
-                        fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                    )
-                  else
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text('لا توجد إنجازات', style: GoogleFonts.amiri(
-                        fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.6))),
-                    ),
-                ],
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+                boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
+              ),
+              child: Center(
+                child: hasHistory
+                    ? Text('إنجازاتي', style: GoogleFonts.cairo(
+                        fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.primaryDark))
+                    : Text('لا توجد إنجازات', style: GoogleFonts.cairo(
+                        fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
               ),
             ),
           ],

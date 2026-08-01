@@ -2,133 +2,193 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
+/// Neo-brutalism type scale.
+///
+/// Rules:
+/// - One chunky font (Cairo), heavy weights (700–800) on anything important.
+/// - Minimum size is 11px. No thin/regular weights for readable content.
+/// - High contrast: ink on cream/amber, warm cream on dark/green/red fills.
 class AppTextStyles {
   AppTextStyles._();
 
-  static TextStyle get _baseAmiri => GoogleFonts.amiri();
-  static TextStyle get _baseInter => GoogleFonts.inter();
+  static TextStyle get _baseCairo => GoogleFonts.cairo();
 
-  // ── Page Title: 30, Bold ───────────────────────────────────
-  static TextStyle get pageTitle => _baseAmiri.copyWith(
-    fontSize: 30,
-    fontWeight: FontWeight.w700,
+  // ── Display: 28, ExtraBold, ink ───────────────────────────
+  static TextStyle get pageTitle => _baseCairo.copyWith(
+    fontSize: 28,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
     letterSpacing: -0.5,
   );
 
-  // ── Section Title: 18, SemiBold ────────────────────────────
-  static TextStyle get sectionTitle => _baseAmiri.copyWith(
-    fontSize: 18,
-    fontWeight: FontWeight.w600,
-    color: AppColors.textPrimary,
-  );
-
-  // ── Card Title: 16, Medium ─────────────────────────────────
-  static TextStyle get cardTitle => _baseAmiri.copyWith(
-    fontSize: 16,
-    fontWeight: FontWeight.w500,
-    color: AppColors.textPrimary,
-  );
-
-  // ── Subtitle: 13, Regular ──────────────────────────────────
-  static TextStyle get subtitle => _baseInter.copyWith(
-    fontSize: 13,
-    fontWeight: FontWeight.w400,
-    color: AppColors.textSecondary,
-  );
-
-  // ── Body ───────────────────────────────────────────────────
-  static TextStyle get body => _baseInter.copyWith(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: AppColors.textPrimary,
-  );
-
-  static TextStyle get bodySmall => _baseInter.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    color: AppColors.textSecondary,
-  );
-
-  static TextStyle get label => _baseInter.copyWith(
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-    color: AppColors.textSecondary,
-  );
-
-  // ── Profile: Name 22 Bold, Email 15 Regular ────────────────
-  static TextStyle get profileName => _baseAmiri.copyWith(
+  // ── Heading 1: 22, ExtraBold, ink ─────────────────────────
+  static TextStyle get heading1 => _baseCairo.copyWith(
     fontSize: 22,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+  );
+
+  // ── Heading 2: 19, ExtraBold, ink ─────────────────────────
+  static TextStyle get heading2 => _baseCairo.copyWith(
+    fontSize: 19,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+  );
+
+  // ── Section Title: 17, Bold, ink ──────────────────────────
+  static TextStyle get sectionTitle => _baseCairo.copyWith(
+    fontSize: 17,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
   );
 
-  static TextStyle get profileEmail => _baseInter.copyWith(
+  // ── Card Title: 16, Bold, ink ─────────────────────────────
+  static TextStyle get cardTitle => _baseCairo.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  // ── Body: 15, SemiBold, ink ───────────────────────────────
+  static TextStyle get body => _baseCairo.copyWith(
     fontSize: 15,
-    fontWeight: FontWeight.w400,
-    color: AppColors.textSecondary,
-  );
-
-  // ── Calendar ───────────────────────────────────────────────
-  static TextStyle get calendarDay => _baseAmiri.copyWith(
-    fontSize: 13,
     fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
-  static TextStyle get calendarDaySelected => _baseAmiri.copyWith(
+  // ── Subtitle: 13, SemiBold, secondary ─────────────────────
+  static TextStyle get subtitle => _baseCairo.copyWith(
     fontSize: 13,
-    fontWeight: FontWeight.w700,
-    color: Colors.white,
-  );
-
-  static TextStyle get timeSlot => _baseInter.copyWith(
-    fontSize: 10,
     fontWeight: FontWeight.w600,
     color: AppColors.textSecondary,
   );
 
-  // ── Room tile ──────────────────────────────────────────────
-  static TextStyle get roomName => _baseAmiri.copyWith(
+  // ── Small: 12, SemiBold, secondary ────────────────────────
+  static TextStyle get bodySmall => _baseCairo.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textSecondary,
+  );
+
+  // ── Label: 11, Bold, secondary (minimum size) ─────────────
+  static TextStyle get label => _baseCairo.copyWith(
     fontSize: 11,
     fontWeight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  );
+
+  // ── Score value: 26, ExtraBold, ink ───────────────────────
+  static TextStyle get valueDisplay => _baseCairo.copyWith(
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+    height: 1,
+  );
+
+  // ── Profile ───────────────────────────────────────────────
+  static TextStyle get profileName => _baseCairo.copyWith(
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
   );
 
-  static TextStyle get roomStatus => _baseInter.copyWith(
-    fontSize: 8,
+  static TextStyle get profileEmail => _baseCairo.copyWith(
+    fontSize: 14,
     fontWeight: FontWeight.w600,
     color: AppColors.textSecondary,
   );
 
-  // ── Button ─────────────────────────────────────────────────
-  static TextStyle get button => _baseInter.copyWith(
+  // ── Calendar ──────────────────────────────────────────────
+  static TextStyle get calendarDay => _baseCairo.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  static TextStyle get calendarDaySelected => _baseCairo.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    color: AppColors.selectedText,
+  );
+
+  static TextStyle get timeSlot => _baseCairo.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  );
+
+  // ── Room tile ─────────────────────────────────────────────
+  static TextStyle get roomName => _baseCairo.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+  );
+
+  static TextStyle get roomStatus => _baseCairo.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textSecondary,
+  );
+
+  // ── Button ────────────────────────────────────────────────
+  static TextStyle get button => _baseCairo.copyWith(
     fontSize: 15,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w800,
     height: 1.0,
   );
 
-  // ── Navigation ─────────────────────────────────────────────
-  static TextStyle get navLabel => _baseAmiri.copyWith(
+  // ── Navigation ────────────────────────────────────────────
+  static TextStyle get navLabel => _baseCairo.copyWith(
     fontSize: 11,
-    fontWeight: FontWeight.w600,
-  );
-
-  // ── Rank ───────────────────────────────────────────────────
-  static TextStyle get rankNumber => _baseInter.copyWith(
-    fontSize: 13,
     fontWeight: FontWeight.w700,
   );
 
-  static TextStyle get rankName => _baseInter.copyWith(
+  // ── Rank ──────────────────────────────────────────────────
+  static TextStyle get rankNumber => _baseCairo.copyWith(
     fontSize: 13,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w800,
+  );
+
+  static TextStyle get rankName => _baseCairo.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
   );
 
-  static TextStyle get rankPoints => _baseInter.copyWith(
+  static TextStyle get rankPoints => _baseCairo.copyWith(
     fontSize: 14,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
+  );
+
+  // ── On-color fills ────────────────────────────────────────
+  static TextStyle get onPrimary => _baseCairo.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    color: AppColors.onPrimary,
+  );
+
+  static TextStyle get onPrimaryDark => _baseCairo.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    color: AppColors.onPrimaryDark,
+  );
+
+  static TextStyle get onSuccess => _baseCairo.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    color: AppColors.onSuccess,
+  );
+
+  static TextStyle get onError => _baseCairo.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    color: AppColors.onError,
+  );
+
+  static TextStyle get onInk => _baseCairo.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    color: AppColors.onInk,
   );
 }

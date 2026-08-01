@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_ui.dart';
 
 enum SocialButtonType { google, email }
 
@@ -31,8 +32,8 @@ class SocialButton extends StatelessWidget {
             ],
             Text(
               _label,
-              style: GoogleFonts.amiri(
-                fontSize: 16,
+              style: GoogleFonts.cairo(
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: _textColor,
               ),
@@ -47,22 +48,24 @@ class SocialButton extends StatelessWidget {
     switch (type) {
       case SocialButtonType.google:
         return ElevatedButton.styleFrom(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.surface,
           foregroundColor: const Color(0xFF1E3A8A),
           elevation: 0,
-          side: const BorderSide(color: Color(0xFFDADCE0)),
+          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+          shadowColor: AppUI.shadowInk,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(10),
           ),
         );
       case SocialButtonType.email:
         return ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryDark,
-          foregroundColor: Colors.white,
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.textPrimary,
           elevation: 0,
-          shadowColor: AppColors.primaryDark.withValues(alpha: 0.3),
+          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+          shadowColor: AppUI.shadowInk,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(10),
           ),
         );
     }
@@ -71,7 +74,7 @@ class SocialButton extends StatelessWidget {
   Color get _textColor {
     switch (type) {
       case SocialButtonType.google:
-        return AppColors.textSecondary;
+        return AppColors.textPrimary;
       case SocialButtonType.email:
         return AppColors.textPrimary;
     }

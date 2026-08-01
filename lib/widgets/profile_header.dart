@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../theme/app_ui.dart';
 
 class ProfileHeader extends StatelessWidget {
   final String name;
@@ -21,98 +22,59 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '👤';
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '';
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 25,
-            offset: const Offset(0, 8),
-            spreadRadius: 0,
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(20),
+      decoration: AppUI.card(radius: 14),
       child: Column(
         children: [
           Stack(
             alignment: Alignment.bottomRight,
             children: [
-              // Outer glow ring
               Container(
-                width: 104,
-                height: 104,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.primary.withValues(alpha: 0.12),
-                      AppColors.primary.withValues(alpha: 0.03),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-              ),
-              // Main avatar circle
-              Container(
-                width: 92,
-                height: 92,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.primary.withValues(alpha: 0.18),
-                      AppColors.primary.withValues(alpha: 0.06),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.2),
-                    width: 2.5,
-                  ),
+                width: 96,
+                height: 96,
+                decoration: AppUI.chip(
+                  color: AppColors.primary,
+                  borderColor: AppColors.border,
+                  radius: 24,
                 ),
                 child: Center(
-                  child: Text(
-                    initial,
-                    style: GoogleFonts.amiri(
-                      fontSize: 36,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryDark,
-                    ),
-                  ),
+                  child: initial.isNotEmpty
+                      ? Text(
+                          initial,
+                          style: GoogleFonts.cairo(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.person_outline_rounded,
+                          size: 44,
+                          color: AppColors.textPrimary,
+                        ),
                 ),
               ),
-              // Edit button
               Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: onEditPressed,
                   child: Container(
                     width: 36,
                     height: 36,
-                    decoration: BoxDecoration(
+                    decoration: AppUI.chip(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      borderColor: AppColors.border,
+                      radius: 12,
                     ),
                     child: Icon(
                       Icons.edit_rounded,
                       size: 18,
-                      color: AppColors.primary,
+                      color: AppColors.primaryDark,
                     ),
                   ),
                 ),
@@ -139,10 +101,7 @@ class ProfileHeader extends StatelessWidget {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: _roleColor(role!).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
+              decoration: AppUI.chip(color: _roleColor(role!).withValues(alpha: 0.12), radius: 10),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -157,9 +116,9 @@ class ProfileHeader extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(
                     role!,
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.cairo(
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: _roleColor(role!),
                     ),
                   ),

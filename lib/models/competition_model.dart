@@ -30,9 +30,8 @@ class CompetitionColors {
   static int get length => _palette.length;
 
   static List<Color> gradient(int colorIndex) {
-    final base = Color(_palette[colorIndex % _palette.length]);
-    final darker = Color.lerp(base, const Color(0xFF000000), 0.12)!;
-    return [base, darker];
+    // Single-accent neo-brutalism: always amber (colorIndex kept for compat).
+    return const [Color(0xFFD97706), Color(0xFFB45309)];
   }
 
   static int nextAvailableIndex(List<int> usedIndices) {

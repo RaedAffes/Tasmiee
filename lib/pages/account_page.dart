@@ -899,54 +899,19 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
                                     color: AppColors.textPrimary,
                                     height: 1.25,
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 if (email.isNotEmpty) ...[
                                   const SizedBox(height: 3),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: Text(
-                                      email,
-                                      maxLines: 1,
-                                      style: GoogleFonts.cairo(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.textSecondary,
-                                        height: 1.3,
-                                      ),
+                                  Text(
+                                    email,
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.textSecondary,
+                                      height: 1.3,
                                     ),
                                   ),
                                 ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: AppUI.chip(
-                              color: isAdmin ? AppColors.primary : AppColors.surface,
-                              borderColor: AppColors.border,
-                              radius: 6,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  isAdmin ? Icons.admin_panel_settings_rounded : Icons.person_rounded,
-                                  size: 12,
-                                  color: isAdmin ? AppColors.textPrimary : AppColors.textSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  isAdmin ? 'مدير' : 'مستخدم',
-                                  style: GoogleFonts.cairo(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: isAdmin ? AppColors.textPrimary : AppColors.textSecondary,
-                                  ),
-                                ),
                               ],
                             ),
                           ),

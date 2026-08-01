@@ -554,6 +554,16 @@ class _RankingPodium extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sorted = sortedRankingEntries(data, existingUids);
+    final grouped = <_RankGroup>[];
+    var running = 0;
+    for (final entry in sorted) {
+      if (grouped.isNotEmpty && grouped.last.members.first.value == entry.value) {
+        grouped.last.members.add(entry);
+      } else {
+        grouped.add(_RankGroup(rank: running + 1, members: [entry]));
+      }
+      running++;
+    }
     final maxVal = sorted.isNotEmpty ? sorted.first.value : 0;
 
     return Container(
@@ -592,17 +602,17 @@ class _RankingPodium extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
             child: SizedBox(
               height: 300,
-              child: sorted.isNotEmpty
+              child: grouped.isNotEmpty
                   ? ListView.builder(
                       scrollDirection: Axis.horizontal,
                       reverse: true,
-                      itemCount: sorted.length,
+                      itemCount: grouped.length,
                       itemBuilder: (context, i) {
-                        final rank = i + 1;
+                        final group = grouped[i];
                         return SizedBox(
-                          width: rank == 1 ? 76 : 64,
+                          width: group.rank == 1 ? 124 : 108,
                           height: 280,
-                          child: _buildPodiumCard(sorted[i], rank, maxVal),
+                          child: _buildPodiumGroup(group, maxVal),
                         );
                       },
                     )
@@ -617,7 +627,9 @@ class _RankingPodium extends StatelessWidget {
     );
   }
 
-  Widget _buildPodiumCard(MapEntry<String, int> entry, int rank, int maxVal) {
+  Widget _buildPodiumGroup(_RankGroup group, int maxVal) {
+    final rank = group.rank;
+    final members = group.members;
     final color = rank == 1
         ? AppColors.gold
         : rank == 2
@@ -634,10 +646,12 @@ class _RankingPodium extends StatelessWidget {
             : color == AppColors.textSecondary
                 ? AppColors.onInk
                 : AppColors.onPrimaryDark;
-    final name = userNames[entry.key] ?? entry.key;
-    final barFraction = maxVal > 0 ? entry.value / maxVal : 0.0;
-    final barHeight = (16 + barFraction * 140).clamp(14.0, 150.0).toDouble();
     final isTop = rank == 1;
+    final cardWidth = isTop ? 124.0 : 108.0;
+    final chipWidth = cardWidth - 12;
+    final barCap = (190 - members.length * 26).clamp(28.0, 120.0).toDouble();
+    final barFraction = maxVal > 0 ? members.first.value / maxVal : 0.0;
+    final barHeight = (10 + barFraction * (barCap - 10)).clamp(10.0, barCap).toDouble();
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: isTop ? 6 : 4),
@@ -649,38 +663,25 @@ class _RankingPodium extends StatelessWidget {
               child: Icon(Icons.emoji_events_rounded, size: 22, color: AppColors.gold),
             ),
           const Spacer(),
-          Container(
-            width: isTop ? 44 : 40, height: isTop ? 44 : 40,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
-            ),
-            child: Center(
-              child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: tileTextColor)),
-            ),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(name, textAlign: TextAlign.center, maxLines: 1,
-              style: GoogleFonts.cairo(fontSize: isTop ? 13 : 11, fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary)),
-          ),
-          const SizedBox(height: 2),
+          ...members.map((m) => _buildMemberChip(
+                m,
+                chipColor: color,
+                textColor: tileTextColor,
+                width: chipWidth,
+              )),
+          const SizedBox(height: 6),
           SizedBox(
             height: barHeight,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 600),
-              width: 40,
+              width: 44,
               decoration: BoxDecoration(
                 color: color,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
                 border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
               ),
               child: Center(
-                child: Text('${entry.value}',
+                child: Text('${members.first.value}',
                   style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w800, color: tileTextColor)),
               ),
             ),
@@ -705,4 +706,53 @@ class _RankingPodium extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildMemberChip(
+    MapEntry<String, int> m, {
+    required Color chipColor,
+    required Color textColor,
+    required double width,
+  }) {
+    final name = userNames[m.key] ?? m.key;
+    return Container(
+      width: width,
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: chipColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 20, height: 20,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: AppColors.border, width: 1.5),
+            ),
+            child: Center(
+              child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
+                style: GoogleFonts.cairo(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.cairo(fontSize: 10, fontWeight: FontWeight.w700, color: textColor)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A set of members sharing the same score and therefore the same rank.
+class _RankGroup {
+  final int rank;
+  final List<MapEntry<String, int>> members;
+
+  const _RankGroup({required this.rank, required this.members});
 }

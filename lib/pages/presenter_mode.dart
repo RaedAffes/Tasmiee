@@ -29,6 +29,7 @@ class PresenterMode extends StatefulWidget {
 class _PresenterModeState extends State<PresenterMode> {
   final _service = FirestoreService();
   final _auth = FirebaseAuth.instance;
+  final _entranceTween = Tween<double>(begin: 0, end: 1);
   List<ScheduleModel> _schedules = [];
   Map<String, String> _userNames = {};
   bool _schedulesFallbackUsed = false;
@@ -87,7 +88,7 @@ class _PresenterModeState extends State<PresenterMode> {
                   _schedules = snapshot.data ?? [];
                   _loadUserNames();
                   return TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: 1),
+                    tween: _entranceTween,
                     duration: const Duration(milliseconds: 420),
                     curve: Curves.easeOutCubic,
                     builder: (context, t, child) => Opacity(
@@ -236,15 +237,6 @@ class _PresenterModeState extends State<PresenterMode> {
       } else {
         _confirmCancel(s);
       }
-      return;
-    }
-
-    final bookedAsTester = _schedules.where((s) =>
-      s.date.day == date.day && s.date.month == date.month &&
-      s.date.year == date.year && s.startTime == time &&
-      s.bookedBy == uid
-    ).toList();
-    if (bookedAsTester.isNotEmpty) {
       return;
     }
 

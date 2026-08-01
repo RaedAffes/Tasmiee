@@ -22,7 +22,7 @@ class AuthService {
   Future<void> _saveUserToFirestore(User user, {String? name}) async {
     final ref = _db.collection('users').doc(user.uid);
     final existing = await ref.get();
-    final displayName = name ?? user.displayName ?? (user.email?.split('@').first ?? 'مستخدم');
+    final displayName = name ?? (user.email?.split('@').first ?? 'مستخدم');
     final now = FieldValue.serverTimestamp();
     if (!existing.exists) {
       await ref.set({

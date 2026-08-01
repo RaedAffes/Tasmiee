@@ -29,6 +29,7 @@ class TesterMode extends StatefulWidget {
 class _TesterModeState extends State<TesterMode> {
   final _service = FirestoreService();
   final _auth = FirebaseAuth.instance;
+  final _entranceTween = Tween<double>(begin: 0, end: 1);
   List<ScheduleModel> _schedules = [];
   Map<String, String> _userNames = {};
   bool _schedulesFallbackUsed = false;
@@ -87,7 +88,7 @@ class _TesterModeState extends State<TesterMode> {
                   _schedules = snapshot.data ?? [];
                   _loadUserNames();
                   return TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: 1),
+                    tween: _entranceTween,
                     duration: const Duration(milliseconds: 420),
                     curve: Curves.easeOutCubic,
                     builder: (context, t, child) => Opacity(
@@ -234,15 +235,17 @@ class _TesterModeState extends State<TesterMode> {
       return;
     }
 
-    final myOwnSlot = _schedules.where((s) =>
-      s.date.day == date.day && s.date.month == date.month &&
-      s.date.year == date.year && s.startTime == time &&
-      s.classroom == classroom && s.userId == uid
-    ).toList();
+    if (classroom != 'أونلاين') {
+      final myOwnSlot = _schedules.where((s) =>
+        s.date.day == date.day && s.date.month == date.month &&
+        s.date.year == date.year && s.startTime == time &&
+        s.classroom == classroom && s.userId == uid
+      ).toList();
 
-    if (myOwnSlot.isNotEmpty) {
-      PremiumSnackbar.show(context, 'لا يمكنك حجز حصة مع نفسك', isError: true);
-      return;
+      if (myOwnSlot.isNotEmpty) {
+        PremiumSnackbar.show(context, 'لا يمكنك حجز حصة مع نفسك', isError: true);
+        return;
+      }
     }
 
     final available = _schedules.where((s) =>
@@ -253,7 +256,17 @@ class _TesterModeState extends State<TesterMode> {
     ).toList();
 
     if (available.isEmpty) {
-      PremiumSnackbar.show(context, 'لا يوجد موعد متاح', isError: true);
+      final myOwnAvailable = _schedules.where((s) =>
+        s.date.day == date.day && s.date.month == date.month &&
+        s.date.year == date.year && s.startTime == time &&
+        s.classroom == classroom && s.userId == uid &&
+        s.status == ScheduleStatus.available
+      ).toList().isNotEmpty;
+      if (myOwnAvailable) {
+        PremiumSnackbar.show(context, 'لا يمكنك حجز حصة مع نفسك', isError: true);
+      } else {
+        PremiumSnackbar.show(context, 'لا يوجد موعد متاح', isError: true);
+      }
       return;
     }
 

@@ -268,7 +268,9 @@ class _AchievementsPageState extends State<AchievementsPage> {
           children: [
             _buildPointsRow(presenterPoints, testerPoints),
             const SizedBox(height: 28),
-            _buildSectionTitle('إنجازاتي كعارض', 'المواعيد المقبولة — نقطة عن كل ساعة'),
+            _buildSectionTitle('إنجازاتي كعارض', 'نقطة عن كل ساعة'),
+            const SizedBox(height: 12),
+            _buildHoursBox(presenterPoints),
             const SizedBox(height: 12),
             if (mySlots.isEmpty)
               _buildEmptyState('لا توجد مواعيد مقبولة بعد')
@@ -280,10 +282,35 @@ class _AchievementsPageState extends State<AchievementsPage> {
             if (mySessions.isEmpty)
               _buildEmptyState('لا توجد جلسات مقبولة بعد')
             else
-              _buildCardsWrap(mySessions.map((s) => _buildSessionCard(s)).toList()),
+              _buildCardsWrap(mySessions.map((s) => _buildSessionCard(s, readOnly: true)).toList()),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildHoursBox(int hours) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.blue,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.schedule_rounded, size: 20, color: AppColors.onInk),
+          const SizedBox(width: 10),
+          Text('$hours', style: GoogleFonts.cairo(
+            fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.onInk, height: 1)),
+          const SizedBox(width: 8),
+          Text('ساعة', style: GoogleFonts.cairo(
+            fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.onInk)),
+        ],
+      ),
     );
   }
 
@@ -322,8 +349,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
         Expanded(
           child: _buildPointCard(
             icon: Icons.record_voice_over_rounded,
-            iconBg: AppColors.primary.withValues(alpha: 0.12),
-            iconColor: AppColors.primary,
+            iconBg: AppColors.blueLight,
+            iconColor: AppColors.blueDark,
             label: 'نقاط العارض',
             value: '$presenterPoints',
           ),
@@ -332,8 +359,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
         Expanded(
           child: _buildPointCard(
             icon: Icons.headphones_rounded,
-            iconBg: AppColors.primary.withValues(alpha: 0.12),
-            iconColor: AppColors.primary,
+            iconBg: AppColors.yellow,
+            iconColor: AppColors.yellowDark,
             label: 'نقاط المسمع',
             value: '$testerPoints',
           ),
@@ -393,55 +420,13 @@ class _AchievementsPageState extends State<AchievementsPage> {
 
   Widget _buildSlotCard(ScheduleModel s) {
     final testerName = _userNames[s.bookedBy] ?? (s.bookedBy == null ? '…' : s.bookedBy!);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.confirmedGreenLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
-        boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
-                ),
-                child: Text(_timeRange(s.startTime), style: GoogleFonts.cairo(
-                  fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.confirmedGreen)),
-              ),
-              const Spacer(),
-              Icon(Icons.check_circle_rounded, size: 18, color: AppColors.confirmedGreen),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(s.classroom, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
-            fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-          const SizedBox(height: 2),
-          Text('مع: $testerName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
-            fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
-          const SizedBox(height: 2),
-          Text(_formatDate(s.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
-            fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSessionCard(ScheduleModel s) {
-    final presenterName = _userNames[s.userId] ?? (s.userId.isEmpty ? 'عارض' : s.userId);
+    final isBooked = s.bookedBy != null && s.bookedBy!.isNotEmpty;
     return GestureDetector(
-      onTap: () => _showPartiesDialog(s),
+      onTap: isBooked ? () => _showPartiesDialog(s) : null,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.primarySoft,
+          color: AppColors.blue,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
           boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
@@ -459,17 +444,81 @@ class _AchievementsPageState extends State<AchievementsPage> {
                     border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
                   ),
                   child: Text(_timeRange(s.startTime), style: GoogleFonts.cairo(
-                    fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                    fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.blueDark)),
                 ),
                 const Spacer(),
-                Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textDisabled),
+                Icon(Icons.check_circle_rounded, size: 18, color: AppColors.onInk),
               ],
             ),
             const SizedBox(height: 10),
             Text(s.classroom, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
-              fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+              fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.onInk)),
             const SizedBox(height: 2),
-            Text('جلسة مع: $presenterName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+            Text('مع: $testerName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+              fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onInk.withValues(alpha: 0.85))),
+            const SizedBox(height: 2),
+            Text(_formatDate(s.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+              fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.onInk.withValues(alpha: 0.75))),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+              ),
+              child: Center(
+                child: Text(
+                  isBooked ? '${s.successfulParties} حزب ناجح' : 'بانتظار المسمع',
+                  style: GoogleFonts.cairo(
+                    fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.blueDark),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSessionCard(ScheduleModel s, {bool readOnly = false}) {
+    final presenterName = _userNames[s.userId] ?? (s.userId.isEmpty ? 'عارض' : s.userId);
+    final testerName = _userNames[s.bookedBy] ?? (s.bookedBy?.isNotEmpty == true ? s.bookedBy! : 'مسمع');
+    return GestureDetector(
+      onTap: readOnly ? null : () => _showPartiesDialog(s),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.yellow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+          boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+                  ),
+                  child: Text(_timeRange(s.startTime), style: GoogleFonts.cairo(
+                    fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.yellowDark)),
+                ),
+                const Spacer(),
+                Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textPrimary),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(s.classroom, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+              fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+            const SizedBox(height: 2),
+            Text(readOnly ? 'جلسة مع: $presenterName' : 'المسمع: $testerName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
               fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
             const SizedBox(height: 2),
             Text(_formatDate(s.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
@@ -485,7 +534,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
               ),
               child: Center(
                 child: Text('${s.successfulParties} حزب ناجح', style: GoogleFonts.cairo(
-                  fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                  fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.yellowDark)),
               ),
             ),
           ],
@@ -497,7 +546,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
   // ── Parties dialog ──────────────────────────────────────────
 
   Future<void> _showPartiesDialog(ScheduleModel s) async {
-    final presenterName = _userNames[s.userId] ?? (s.userId.isEmpty ? 'عارض' : s.userId);
+    final testerName = _userNames[s.bookedBy] ?? (s.bookedBy?.isNotEmpty == true ? s.bookedBy! : 'مسمع');
     var count = s.successfulParties;
     var saving = false;
 
@@ -516,7 +565,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
               children: [
                 Icon(Icons.headphones_rounded, size: 22, color: AppColors.primary),
                 const SizedBox(width: 10),
-                Text('تسجيل الأحزاب الناجحة', textAlign: TextAlign.center, style: GoogleFonts.cairo(
+                Text('تقييم المسمع', textAlign: TextAlign.center, style: GoogleFonts.cairo(
                   fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
               ],
             ),
@@ -537,8 +586,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
                         textAlign: TextAlign.center, style: GoogleFonts.cairo(
                           fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                       const SizedBox(height: 3),
-                      Text('العارض: $presenterName', textAlign: TextAlign.center, style: GoogleFonts.cairo(
-                        fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                      Text('المسمع: $testerName', textAlign: TextAlign.center, style: GoogleFonts.cairo(
+                        fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                     ],
                   ),
                 ),

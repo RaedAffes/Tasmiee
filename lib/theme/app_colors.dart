@@ -25,6 +25,14 @@ class AppColors {
   static const Color accent = Color(0xFFD97706);
   static const Color accentDark = Color(0xFFB45309);
 
+  // ── Neo-brutalism accent fills ─────────────────────────────
+  static const Color blue = Color(0xFF2563EB);
+  static const Color blueDark = Color(0xFF1E40AF);
+  static const Color blueLight = Color(0xFFDBEAFE);
+  static const Color yellow = Color(0xFFFBBF24);
+  static const Color yellowDark = Color(0xFFB45309);
+  static const Color yellowLight = Color(0xFFFEF3C7);
+
   // ── Semantic Colors ────────────────────────────────────────
   static const Color success = Color(0xFF3E8A54);
   static const Color warning = Color(0xFFD97706);

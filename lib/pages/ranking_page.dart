@@ -657,9 +657,12 @@ class _RankingPodium extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(name, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.cairo(fontSize: isTop ? 13 : 11, fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(name, textAlign: TextAlign.center, maxLines: 1,
+              style: GoogleFonts.cairo(fontSize: isTop ? 13 : 11, fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary)),
+          ),
           const SizedBox(height: 2),
           SizedBox(
             height: barHeight,

@@ -226,7 +226,7 @@ class _LoginContentState extends State<_LoginContent> {
       if (kIsWeb) {
         debugPrint('Login page web platform - this will show in browser console');
       }
-      _showError('${_auth.getArabicError(e.code)} - يرجى نسخ هذا الخطأ إذا واجهت مشكلة');
+      _showError('فشل في الدخول، حاول مرة أخرى');
     } catch (e) {
       debugPrint('Login page catch: $e');
       if (e.toString().contains('تم إلغاء')) return;

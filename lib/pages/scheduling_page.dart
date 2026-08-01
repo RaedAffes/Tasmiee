@@ -19,20 +19,31 @@ class SchedulingPage extends StatefulWidget {
 }
 
 class _SchedulingPageState extends State<SchedulingPage> {
-  int _currentIndex = 4;
+  int _currentIndex = 3;
+  late final PageController _pageController;
   final _auth = FirebaseAuth.instance;
   final _compService = CompetitionService();
   bool _isAdmin = false;
   CompetitionModel? _activeComp;
   String? _appTitle;
   late DateTime _weekStart;
+  late DateTime _selectedDate;
   final Set<String> _endingCompetitions = {};
 
   @override
   void initState() {
     super.initState();
-    _weekStart = _getWeekStart(DateTime.now());
+    _pageController = PageController(initialPage: _currentIndex);
+    final now = DateTime.now();
+    _weekStart = _getWeekStart(now);
+    _selectedDate = _weekStart.add(Duration(days: now.weekday - 1));
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   DateTime _getWeekStart(DateTime date) {
@@ -73,33 +84,56 @@ class _SchedulingPageState extends State<SchedulingPage> {
     }).onError((_, __) {});
   }
 
+  void _onDateChanged(DateTime date) {
+    if (mounted) {
+      setState(() {
+        _selectedDate = date;
+        _weekStart = _getWeekStart(date);
+      });
+    }
+  }
+
+  void _goToPage(int index) {
+    if (index == _currentIndex) return;
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: IndexedStack(
-        index: _currentIndex,
+      body: PageView(
+        controller: _pageController,
+        onPageChanged: (index) {
+          if (mounted) setState(() => _currentIndex = index);
+        },
         children: [
-            AccountPage(
+            _KeepAlive(child: AccountPage(
               isAdmin: _isAdmin,
               activeComp: _activeComp,
               compService: _compService,
               appTitle: _appTitle,
-            ),
-            RankingPage(activeComp: _activeComp, compService: _compService),
-            AchievementsPage(activeComp: _activeComp, compService: _compService),
-            PresenterMode(
+            )),
+            _KeepAlive(child: RankingPage(activeComp: _activeComp, compService: _compService)),
+            _KeepAlive(child: AchievementsPage(activeComp: _activeComp, compService: _compService)),
+            _KeepAlive(child: TesterMode(
               activeComp: _activeComp,
               weekStart: _weekStart,
-              onWeekChanged: (w) => setState(() => _weekStart = w),
-            ),
-            TesterMode(
+              selectedDate: _selectedDate,
+              onDateChanged: _onDateChanged,
+            )),
+            _KeepAlive(child: PresenterMode(
               activeComp: _activeComp,
               weekStart: _weekStart,
-              onWeekChanged: (w) => setState(() => _weekStart = w),
-            ),
+              selectedDate: _selectedDate,
+              onDateChanged: _onDateChanged,
+            )),
           ],
-        ),
+      ),
       bottomNavigationBar: _buildBottomNav(),
     );
   }
@@ -109,8 +143,8 @@ class _SchedulingPageState extends State<SchedulingPage> {
       (Icons.person_rounded, 'الحساب'),
       (Icons.leaderboard_rounded, 'الترتيب'),
       (Icons.emoji_events_rounded, 'الإنجازات'),
-      (Icons.school_rounded, 'عارض'),
       (Icons.headphones_rounded, 'مسمع'),
+      (Icons.school_rounded, 'عارض'),
     ];
 
     const inactiveColor = Color(0xFF8A8072);
@@ -124,7 +158,7 @@ class _SchedulingPageState extends State<SchedulingPage> {
         children: List.generate(items.length, (i) {
           final isSelected = _currentIndex == i;
           return GestureDetector(
-            onTap: () => setState(() => _currentIndex = i),
+            onTap: () => _goToPage(i),
             behavior: HitTestBehavior.opaque,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
@@ -158,5 +192,27 @@ class _SchedulingPageState extends State<SchedulingPage> {
         }),
       ),
     );
+  }
+}
+
+/// Keeps a page alive so its state is preserved while swiping through tabs.
+class _KeepAlive extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAlive({required this.child});
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

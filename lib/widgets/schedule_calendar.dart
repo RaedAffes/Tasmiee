@@ -8,22 +8,24 @@ import '../models/schedule_model.dart';
 
 class ScheduleCalendar extends StatefulWidget {
   final DateTime weekStart;
+  final DateTime selectedDate;
   final List<ScheduleModel> schedules;
   final String currentUserId;
   final Map<String, String> userNames;
   final void Function(DateTime date, String time, String classroom)? onBoxTap;
   final String mode;
-  final ValueChanged<DateTime>? onWeekChanged;
+  final ValueChanged<DateTime>? onDateChanged;
 
   const ScheduleCalendar({
     super.key,
     required this.weekStart,
+    required this.selectedDate,
     required this.schedules,
     required this.currentUserId,
     this.userNames = const {},
     this.onBoxTap,
     required this.mode,
-    this.onWeekChanged,
+    this.onDateChanged,
   });
 
   @override
@@ -35,7 +37,6 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
   final _dayScrollController = ScrollController();
   static const _dayItemExtent = 100.0;
   int _selectedPage = 0;
-  int? _pendingSelectPage;
 
   static const dayNames = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
   static const classrooms = ['قاعة 1', 'قاعة 2', 'قاعة 3', 'أونلاين'];
@@ -84,9 +85,9 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
   @override
   void didUpdateWidget(ScheduleCalendar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.weekStart != widget.weekStart) {
-      final page = _pendingSelectPage ?? 0;
-      _pendingSelectPage = null;
+    if (oldWidget.selectedDate != widget.selectedDate ||
+        oldWidget.weekStart != widget.weekStart) {
+      final page = widget.selectedDate.weekday - 1;
       setState(() => _selectedPage = page);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -95,11 +96,6 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         }
       });
     }
-  }
-
-  DateTime _mondayOf(DateTime d) {
-    final weekday = d.weekday;
-    return DateTime.utc(d.year, d.month, d.day - (weekday - 1));
   }
 
   List<ScheduleModel> _schedulesFor(DateTime date, String time, String classroom) {
@@ -187,16 +183,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
   }
 
   void _onDayPicked(DateTime pickedDate) {
-    final newPage = pickedDate.weekday - 1;
-    final newWeekStart = _mondayOf(pickedDate);
-    if (newWeekStart != widget.weekStart) {
-      _pendingSelectPage = newPage;
-      widget.onWeekChanged?.call(newWeekStart);
-    } else {
-      setState(() => _selectedPage = newPage);
-      _pageController.animateToPage(newPage, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-      _scrollSelectedDayIntoView();
-    }
+    widget.onDateChanged?.call(pickedDate);
   }
 
 
@@ -222,6 +209,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
                   setState(() => _selectedPage = page);
                   _pageController.animateToPage(page, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
                   _scrollSelectedDayIntoView();
+                  widget.onDateChanged?.call(widget.weekStart.add(Duration(days: page)));
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),

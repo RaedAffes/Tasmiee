@@ -13,13 +13,15 @@ import '../widgets/paper_calendar.dart';
 class TesterMode extends StatefulWidget {
   final CompetitionModel? activeComp;
   final DateTime weekStart;
-  final ValueChanged<DateTime>? onWeekChanged;
+  final DateTime selectedDate;
+  final ValueChanged<DateTime>? onDateChanged;
 
   const TesterMode({
     super.key,
     this.activeComp,
     required this.weekStart,
-    this.onWeekChanged,
+    required this.selectedDate,
+    this.onDateChanged,
   });
 
   @override
@@ -100,12 +102,13 @@ class _TesterModeState extends State<TesterMode> {
                     ),
                     child: ScheduleCalendar(
                       weekStart: widget.weekStart,
+                      selectedDate: widget.selectedDate,
                       schedules: _schedules,
                       currentUserId: _auth.currentUser!.uid,
                       userNames: _userNames,
                       mode: 'tester',
                       onBoxTap: _onBoxTap,
-                      onWeekChanged: _onWeekChanged,
+                      onDateChanged: widget.onDateChanged,
                     ),
                   );
                 },
@@ -199,10 +202,6 @@ class _TesterModeState extends State<TesterMode> {
         ],
       ),
     );
-  }
-
-  void _onWeekChanged(DateTime weekStart) {
-    widget.onWeekChanged?.call(weekStart);
   }
 
   void _onBoxTap(DateTime date, String time, String classroom) {

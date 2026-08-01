@@ -396,19 +396,23 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
 
     if (isPresenter) {
       final confirmedInBox = schedules.where((s) => s.bookedBy != null).toList();
-      final relevantConfirmed = confirmedInBox.isEmpty
-          ? null
-          : confirmedInBox.firstWhere(
-              (s) => s.userId == uid || s.bookedBy == uid,
-              orElse: () => confirmedInBox.first,
-            );
+      final myConfirmed = confirmedInBox.where((s) => s.userId == uid || s.bookedBy == uid).toList();
+      final relevantConfirmed = classroom == 'أونلاين'
+          ? (myConfirmed.isNotEmpty ? myConfirmed.first : null)
+          : (confirmedInBox.isEmpty
+              ? null
+              : confirmedInBox.firstWhere(
+                  (s) => s.userId == uid || s.bookedBy == uid,
+                  orElse: () => confirmedInBox.first,
+                ));
       if (relevantConfirmed != null) {
+        final s = relevantConfirmed;
         bgColor = AppColors.confirmedGreen;
         borderColor = AppColors.border;
         icon = Icons.person_rounded;
         iconColor = AppColors.onSuccess;
-        final presenterName = _nameOf(relevantConfirmed.userId);
-        final testerName = _nameOf(relevantConfirmed.bookedBy);
+        final presenterName = _nameOf(s.userId);
+        final testerName = _nameOf(s.bookedBy);
         subtitleText = '$presenterName / $testerName محجوزة';
         subtitleColor = AppColors.onSuccess;
         footerText = 'موكد';
@@ -483,7 +487,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         iconColor = AppColors.onPrimary;
         subtitleText = 'أنت حجزت هذا الوقت';
         subtitleColor = AppColors.onPrimary;
-        } else if (bookedByOther.isNotEmpty) {
+       } else if (bookedByOther.isNotEmpty && classroom != 'أونلاين') {
           final s = bookedByOther.first;
           final presenterName = _nameOf(s.userId);
           final bookerName = _nameOf(s.bookedBy);

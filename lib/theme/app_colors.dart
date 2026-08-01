@@ -72,7 +72,7 @@ class AppColors {
   static const Color confirmedGreenLight = Color(0xFFE7F2E9);
 
   // ── Rank badges (legacy) ───────────────────────────────────
-  static const Color gold = Color(0xFFF2B705);
-  static const Color silver = Color(0xFFB9B4A9);
-  static const Color bronze = Color(0xFFC0783B);
+  static const Color gold = Color(0xFFD4AF37);
+  static const Color silver = Color(0xFFC0C0C0);
+  static const Color bronze = Color(0xFFCD7F32);
 }

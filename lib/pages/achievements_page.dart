@@ -277,7 +277,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
             else
               _buildCardsWrap(mySlots.map((s) => _buildSlotCard(s)).toList()),
             const SizedBox(height: 28),
-            _buildSectionTitle('إنجازاتي كمسمع', 'الجلسات المقبولة — نقطة عن كل حزب ناجح'),
+            _buildSectionTitle('إنجازاتي كمسمع', 'نقطة عن كل حزب ناجح'),
             const SizedBox(height: 12),
             if (mySessions.isEmpty)
               _buildEmptyState('لا توجد جلسات مقبولة بعد')
@@ -510,8 +510,6 @@ class _AchievementsPageState extends State<AchievementsPage> {
                   child: Text(_timeRange(s.startTime), style: GoogleFonts.cairo(
                     fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.yellowDark)),
                 ),
-                const Spacer(),
-                Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textPrimary),
               ],
             ),
             const SizedBox(height: 10),

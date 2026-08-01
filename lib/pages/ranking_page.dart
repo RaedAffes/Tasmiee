@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/competition_model.dart';
@@ -525,9 +524,10 @@ class _RankingStreamState extends State<_RankingStream> {
   }
 }
 
-/// Sorted ranking entries, dropping members whose account no longer exists.
+/// Sorted ranking entries, dropping members whose account no longer exists
+/// and members with zero points (they only appear once they earn at least 1).
 List<MapEntry<String, int>> sortedRankingEntries(Map<String, int> data, Set<String> existingUids) {
-  final sorted = data.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  final sorted = data.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));
   if (existingUids.isEmpty) return sorted;
   return sorted.where((e) => existingUids.contains(e.key)).toList();
 }
@@ -591,7 +591,7 @@ class _RankingPodium extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
             child: SizedBox(
-              height: 240,
+              height: 300,
               child: sorted.isNotEmpty
                   ? ListView.builder(
                       scrollDirection: Axis.horizontal,
@@ -599,11 +599,10 @@ class _RankingPodium extends StatelessWidget {
                       itemCount: sorted.length,
                       itemBuilder: (context, i) {
                         final rank = i + 1;
-                        final scale = rank == 1 ? 1.0 : rank == 2 ? 0.8 : rank == 3 ? 0.7 : 0.55;
                         return SizedBox(
                           width: rank == 1 ? 76 : 64,
-                          height: 220,
-                          child: _buildPodiumCard(sorted[i], rank, maxVal, scale),
+                          height: 280,
+                          child: _buildPodiumCard(sorted[i], rank, maxVal),
                         );
                       },
                     )
@@ -618,20 +617,26 @@ class _RankingPodium extends StatelessWidget {
     );
   }
 
-  Widget _buildPodiumCard(MapEntry<String, int> entry, int rank, int maxVal, double scale) {
+  Widget _buildPodiumCard(MapEntry<String, int> entry, int rank, int maxVal) {
     final color = rank == 1
-        ? accentColor
-        : rank <= 3
-            ? AppColors.primary
-            : AppColors.textSecondary;
-    final tileTextColor = color == AppColors.primary
+        ? AppColors.gold
+        : rank == 2
+            ? AppColors.silver
+            : rank == 3
+                ? AppColors.bronze
+                : accentColor;
+    final tileTextColor = color == AppColors.gold ||
+            color == AppColors.silver ||
+            color == AppColors.bronze
         ? AppColors.textPrimary
-        : color == AppColors.textSecondary
-            ? AppColors.onInk
-            : AppColors.onPrimaryDark;
+        : color == AppColors.primary
+            ? AppColors.textPrimary
+            : color == AppColors.textSecondary
+                ? AppColors.onInk
+                : AppColors.onPrimaryDark;
     final name = userNames[entry.key] ?? entry.key;
-    final barFraction = maxVal > 0 ? (entry.value / maxVal) * scale : 0.0;
-    final barHeight = max(36.0, barFraction * 90).clamp(20.0, 120.0).toDouble();
+    final barFraction = maxVal > 0 ? entry.value / maxVal : 0.0;
+    final barHeight = (16 + barFraction * 140).clamp(14.0, 150.0).toDouble();
     final isTop = rank == 1;
 
     return Padding(
@@ -641,7 +646,7 @@ class _RankingPodium extends StatelessWidget {
           if (isTop)
             const Padding(
               padding: EdgeInsets.only(bottom: 4),
-              child: Icon(Icons.emoji_events_rounded, size: 22, color: AppColors.primaryDark),
+              child: Icon(Icons.emoji_events_rounded, size: 22, color: AppColors.gold),
             ),
           const Spacer(),
           Container(

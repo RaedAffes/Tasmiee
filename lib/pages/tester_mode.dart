@@ -100,12 +100,13 @@ class _TesterModeState extends State<TesterMode> {
                     ),
                     child: ScheduleCalendar(
                       weekStart: widget.weekStart,
+                      selectedDate: widget.weekStart,
                       schedules: _schedules,
                       currentUserId: _auth.currentUser!.uid,
                       userNames: _userNames,
                       mode: 'tester',
                       onBoxTap: _onBoxTap,
-                      onWeekChanged: _onWeekChanged,
+                      onDateChanged: _onWeekChanged,
                     ),
                   );
                 },

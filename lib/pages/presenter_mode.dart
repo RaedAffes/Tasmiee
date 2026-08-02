@@ -100,12 +100,13 @@ class _PresenterModeState extends State<PresenterMode> {
                     ),
                     child: ScheduleCalendar(
                       weekStart: widget.weekStart,
+                      selectedDate: widget.weekStart,
                       schedules: _schedules,
                       currentUserId: _auth.currentUser!.uid,
                       userNames: _userNames,
                       mode: 'presenter',
                       onBoxTap: _onBoxTap,
-                      onWeekChanged: _onWeekChanged,
+                      onDateChanged: _onWeekChanged,
                     ),
                   );
                 },

@@ -1,34 +1,41 @@
 {
   "project_info": {
-    "project_number": "1038529851638",
-    "project_id": "tasmiee",
-    "storage_bucket": "tasmiee.firebasestorage.app"
+    "project_number": "468956730339",
+    "project_id": "tasmieebnet",
+    "storage_bucket": "tasmieebnet.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1038529851638:android:df27feade868943db63cd7",
+        "mobilesdk_app_id": "1:468956730339:android:d5597a979066111aebc6d6",
         "android_client_info": {
-          "package_name": "com.tasmee.tasmee"
+          "package_name": "com.tasmiee.tasmiee"
         }
       },
       "oauth_client": [
         {
-          "client_id": "1038529851638-jickd4oqn5bg1a4319ludb4kiu043eq6.apps.googleusercontent.com",
+          "client_id": "468956730339-01bfbus06vs4093166co3b0n4nkjildt.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyAiBw-yo9DNEAs66cU_1JdZwZByN5_mzcE"
+          "current_key": "AIzaSyCiV5-zBZnsjGyStrslCT8QT97IVUhcvQc"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "1038529851638-jickd4oqn5bg1a4319ludb4kiu043eq6.apps.googleusercontent.com",
+              "client_id": "468956730339-01bfbus06vs4093166co3b0n4nkjildt.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "468956730339-u8nfp1f52l6c5cc40rohv1pa4mpalvu9.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.tasmi3.tasmi3"
+              }
             }
           ]
         }

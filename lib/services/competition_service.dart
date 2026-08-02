@@ -301,21 +301,22 @@ class CompetitionService {
     final presenterSessions = <String, List<AchievementSession>>{};
     final testerSessions = <String, List<AchievementSession>>{};
     for (final s in confirmed) {
+      final presenterId = s.presenterUid;
+      final testerId = s.testerUid;
       presenterSessions
-          .putIfAbsent(s.userId, () => [])
+          .putIfAbsent(presenterId, () => [])
           .add(AchievementSession(
-            presenterId: s.userId,
+            presenterId: presenterId,
             date: s.date,
             startTime: s.startTime,
             endTime: s.endTime,
             classroom: s.classroom,
           ));
-      final testerId = s.bookedBy;
-      if (testerId != null) {
+      if (testerId.isNotEmpty) {
         testerSessions
             .putIfAbsent(testerId, () => [])
             .add(AchievementSession(
-              presenterId: s.userId,
+              presenterId: presenterId,
               date: s.date,
               startTime: s.startTime,
               endTime: s.endTime,
@@ -344,6 +345,48 @@ class CompetitionService {
     return _achievementsHistory.orderBy('savedAt', descending: true).snapshots().map(
       (snap) => snap.docs.map((d) => AchievementHistory.fromFirestore(d)).toList(),
     );
+  }
+
+  Future<AchievementHistory?> getAchievementHistoryOnce(String competitionId) async {
+    final snap = await _achievementsHistory
+        .where('competitionId', isEqualTo: competitionId)
+        .orderBy('savedAt', descending: true)
+        .limit(1)
+        .get();
+    if (snap.docs.isEmpty) return null;
+    return AchievementHistory.fromFirestore(snap.docs.first);
+  }
+
+  /// Achievement data for a competition: the persisted snapshot when one
+  /// exists, otherwise rebuilt live from the confirmed schedules (covers
+  /// competitions created before achievements history was introduced).
+  Future<AchievementHistory?> loadAchievementsForCompetition(CompetitionModel comp) async {
+    final saved = await getAchievementHistoryOnce(comp.id);
+    if (saved != null) return saved;
+    final service = FirestoreService();
+    final confirmed = await service.getConfirmedSchedulesOnce(comp.id);
+    final presenter = <String, int>{};
+    final tester = <String, int>{};
+    for (final s in confirmed) {
+      final hours = _calcScheduleHours(s.startTime, s.endTime);
+      final pid = s.presenterUid;
+      if (pid.isNotEmpty) presenter[pid] = (presenter[pid] ?? 0) + hours;
+      final tid = s.testerUid;
+      if (tid.isNotEmpty) tester[tid] = (tester[tid] ?? 0) + s.successfulParties;
+    }
+    return _buildAchievementsSnapshot(comp, presenter, tester, confirmed);
+  }
+
+  int _calcScheduleHours(String start, String end) {
+    final parts1 = start.split(':');
+    final parts2 = end.split(':');
+    if (parts1.length != 2 || parts2.length != 2) return 1;
+    final h1 = int.tryParse(parts1[0]) ?? 0;
+    final m1 = int.tryParse(parts1[1]) ?? 0;
+    final h2 = int.tryParse(parts2[0]) ?? 0;
+    final m2 = int.tryParse(parts2[1]) ?? 0;
+    final totalMinutes = (h2 * 60 + m2) - (h1 * 60 + m1);
+    return totalMinutes ~/ 60;
   }
 
   // ── Competition lifecycle ─────────────────────────────────────────

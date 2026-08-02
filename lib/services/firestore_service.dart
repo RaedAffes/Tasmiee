@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/schedule_model.dart';
+import '../models/classroom_model.dart';
 
 final Map<String, String> _userNamesCache = {};
 
@@ -31,6 +32,22 @@ class FirestoreService {
     return snap.docs.map((d) => ScheduleModel.fromFirestore(d)).toList();
   }
 
+  /// Live confirmed meetings within a rolling window (last 30 days → next 14).
+  /// Used for pending عارض evaluations so the banner works no matter which
+  /// week is currently displayed in the calendar.
+  Stream<List<ScheduleModel>> listenConfirmedInWindow() {
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day - 30);
+    final to = now.add(const Duration(days: 14));
+    return schedules
+        .where('status', isEqualTo: ScheduleStatus.confirmed.index)
+        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+        .where('date', isLessThan: Timestamp.fromDate(to))
+        .snapshots()
+        .map((snap) =>
+            snap.docs.map((d) => ScheduleModel.fromFirestore(d)).toList());
+  }
+
   Future<void> addSchedule(ScheduleModel schedule) async {
     await schedules.add(schedule.toMap());
   }
@@ -49,7 +66,12 @@ class FirestoreService {
   /// Books a schedule for a tester. Refuses to overwrite an existing booking
   /// and returns `false` when the slot is no longer available, so a stale
   /// picker selection can never silently steal another tester's session.
-  Future<bool> requestBooking(String scheduleId, String testerId, {String? competitionId}) async {
+  ///
+  /// When the slot creator chose a role (`role`) and the acceptor declares
+  /// `bookedByRole`, the booking is rejected if both are the same: a meeting
+  /// must pair عارض with مسمع. Legacy slots without a role are flexible.
+  Future<bool> requestBooking(String scheduleId, String testerId,
+      {String? competitionId, String? bookedByRole}) async {
     final ref = schedules.doc(scheduleId);
     try {
       final result = await _db.runTransaction((txn) async {
@@ -59,9 +81,14 @@ class FirestoreService {
         final status = ScheduleStatus.values[data['status'] as int? ?? 0];
         final bookedBy = data['bookedBy'] as String?;
         if (status != ScheduleStatus.available || bookedBy != null) return false;
+        final creatorRole = data['role'] as String?;
+        if (creatorRole != null && bookedByRole != null && creatorRole == bookedByRole) {
+          return false;
+        }
         txn.update(ref, {
           'status': ScheduleStatus.confirmed.index,
           'bookedBy': testerId,
+          'bookedByRole': bookedByRole,
           'competitionId': ?competitionId,
         });
         txn.set(_bookings.doc(), {
@@ -93,6 +120,7 @@ class FirestoreService {
         txn.update(ref, {
           'status': ScheduleStatus.available.index,
           'bookedBy': null,
+          'bookedByRole': null,
         });
         return true;
       });
@@ -183,6 +211,117 @@ class FirestoreService {
     });
   }
 
+  // ── Classrooms ────────────────────────────────────────────────
+
+  CollectionReference get _classroomsRef => _db.collection('classrooms');
+
+  /// Live classroom names. Emits an empty list when every room is deleted.
+  /// Callers append 'أونلاين' so it always persists.
+  Stream<List<String>> listenClassrooms() {
+    return _classroomsRef.orderBy('createdAt').snapshots().map((snap) =>
+        snap.docs
+            .map((d) => (d.data() as Map<String, dynamic>)['name'] as String? ?? '')
+            .map((n) => n.trim())
+            .where((n) => n.isNotEmpty)
+            .toList());
+  }
+
+  /// Live classrooms with document IDs, names and place counts.
+  Stream<List<ClassroomInfo>> listenClassroomsWithIds() {
+    return _classroomsRef.orderBy('createdAt').snapshots().map((snap) =>
+        snap.docs
+            .map((d) {
+              final data = d.data() as Map<String, dynamic>;
+              return ClassroomInfo(
+                id: d.id,
+                name: (data['name'] as String? ?? '').trim(),
+                places: (data['places'] as int?) ?? 1,
+              );
+            })
+            .where((c) => c.name.isNotEmpty)
+            .toList());
+  }
+
+  /// Classrooms with their document IDs and place counts.
+  Future<List<ClassroomInfo>> getClassroomsWithIds() async {
+    final snap = await _classroomsRef.orderBy('createdAt').get();
+    return snap.docs
+        .map((d) {
+          final data = d.data() as Map<String, dynamic>;
+          return ClassroomInfo(
+            id: d.id,
+            name: (data['name'] as String? ?? '').trim(),
+            places: (data['places'] as int?) ?? 1,
+          );
+        })
+        .where((c) => c.name.isNotEmpty)
+        .toList();
+  }
+
+  /// Classroom names only. Callers append 'أونلاين' so it always persists.
+  Future<List<String>> getClassrooms() async {
+    final rooms = await getClassroomsWithIds();
+    return rooms.map((r) => r.name).toList();
+  }
+
+  /// Returns the new classroom's document ID, or an empty string when the
+  /// name is invalid.
+  Future<String> addClassroom(String name, {int places = 1}) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed == 'أونلاين') return '';
+    final ref = await _classroomsRef.add({
+      'name': trimmed,
+      'places': places < 1 ? 1 : places,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return ref.id;
+  }
+
+  /// Renames only the classroom itself. Existing schedules and saved
+  /// achievements keep the old classroom name — only new bookings will be
+  /// stored under the new name.
+  Future<void> renameClassroom(String id, String oldName, String newName) async {
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty || trimmed == 'أونلاين') return;
+    if (oldName == trimmed) return;
+    await _classroomsRef.doc(id).update({'name': trimmed});
+  }
+
+  /// Updates how many pairs can book at the same time in this classroom.
+  /// Existing confirmed bookings are never touched.
+  Future<void> setClassroomPlaces(String id, int places) async {
+    await _classroomsRef.doc(id).update({'places': places < 1 ? 1 : places});
+  }
+
+  /// Deletes the classroom plus its pending (non-confirmed) schedules and
+  /// their bookings. Confirmed/accepted meetings are kept and stay stored
+  /// under the old classroom name, so history, achievements and rankings
+  /// are preserved.
+  Future<void> deleteClassroom(String id, String name) async {
+    final snap = await schedules.where('classroom', isEqualTo: name).get();
+    final toDelete = snap.docs.where((d) {
+      final status = (d.data() as Map<String, dynamic>)['status'] as int? ?? 0;
+      return status != ScheduleStatus.confirmed.index;
+    }).toList();
+
+    final batch = _db.batch();
+    final scheduleIds = <String>[];
+    for (final doc in toDelete) {
+      batch.delete(doc.reference);
+      scheduleIds.add(doc.id);
+    }
+    for (final scheduleId in scheduleIds) {
+      final bookingsSnap = await _bookings.where('scheduleId', isEqualTo: scheduleId).get();
+      for (final bdoc in bookingsSnap.docs) {
+        batch.delete(bdoc.reference);
+      }
+    }
+    if (scheduleIds.isNotEmpty) {
+      await batch.commit();
+    }
+    await _classroomsRef.doc(id).delete();
+  }
+
   // ── Ranking ────────────────────────────────────────────────────
 
   Stream<List<ScheduleModel>> listenConfirmedSchedules(String competitionId) {
@@ -208,11 +347,11 @@ class FirestoreService {
   Map<String, int> _buildPresenterMap(QuerySnapshot snap) {
     final map = <String, int>{};
     for (final doc in snap.docs) {
-      final data = doc.data() as Map<String, dynamic>;
-      final status = data['status'] as int;
-      if (status == ScheduleStatus.blocked.index) continue;
-      final uid = data['userId'] as String;
-      final hours = _calcHours(data['startTime'] as String, data['endTime'] as String);
+      final s = ScheduleModel.fromFirestore(doc);
+      if (s.status == ScheduleStatus.blocked) continue;
+      final uid = s.presenterUid;
+      if (uid.isEmpty) continue;
+      final hours = _calcHours(s.startTime, s.endTime);
       map[uid] = (map[uid] ?? 0) + hours;
     }
     return map;
@@ -221,14 +360,11 @@ class FirestoreService {
   Map<String, int> _buildTesterMap(QuerySnapshot snap) {
     final map = <String, int>{};
     for (final doc in snap.docs) {
-      final data = doc.data() as Map<String, dynamic>;
-      final status = data['status'] as int;
-      if (status == ScheduleStatus.blocked.index) continue;
-      final uid = data['bookedBy'] as String?;
-      if (uid != null) {
-        final parties = data['successfulParties'] as int? ?? 0;
-        map[uid] = (map[uid] ?? 0) + parties;
-      }
+      final s = ScheduleModel.fromFirestore(doc);
+      if (s.status == ScheduleStatus.blocked) continue;
+      final uid = s.testerUid;
+      if (uid.isEmpty) continue;
+      map[uid] = (map[uid] ?? 0) + s.successfulParties;
     }
     return map;
   }

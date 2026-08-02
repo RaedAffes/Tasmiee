@@ -10,7 +10,7 @@ class AuthService {
 
   GoogleSignIn get _googleSignInInstance {
     _googleSignIn ??= GoogleSignIn(
-      serverClientId: '943981493524-o38s3e5tnveecggrclsp6mvred7bjt41.apps.googleusercontent.com',
+      serverClientId: '468956730339-01bfbus06vs4093166co3b0n4nkjildt.apps.googleusercontent.com',
     );
     return _googleSignIn!;
   }

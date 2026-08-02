@@ -84,9 +84,9 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
     return role == 'عارض' ? 'عارض' : 'مسمع';
   }
 
-  /// Subtitle for a confirmed pair, e.g. "عارض: أحمد • مسمع: سارة".
+  /// Subtitle for a confirmed pair, e.g. "عارض: أحمد + مسمع: سارة".
   String _pairLabel(ScheduleModel s) =>
-      'عارض: ${_nameOf(s.presenterUid)} • مسمع: ${_nameOf(s.testerUid)}';
+      'عارض: ${_nameOf(s.presenterUid)} + مسمع: ${_nameOf(s.testerUid)}';
 
   /// Subtitle for an available candidate, showing the creator's role when
   /// known so the acceptor knows which mode matches.
@@ -127,8 +127,15 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 0, 0),
-          child: _buildDatePickerBar(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _buildTimeSelectorButton(),
+              _buildDatePickerBar(),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         _buildHeaderRow(),
@@ -257,32 +264,29 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
   Widget _buildHeaderRow() {
     return Row(
       children: [
-        _buildTimeSelectorButton(),
-        const SizedBox(width: 10),
+        const SizedBox(width: 16),
         Expanded(child: _buildDaySelector()),
+        const SizedBox(width: 16),
       ],
     );
   }
 
   Widget _buildTimeSelectorButton() {
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 16),
-      child: GestureDetector(
-        onTap: _showTimePicker,
-        child: Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: AppUI.chip(color: AppColors.primary, radius: 12),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.schedule_rounded, size: 16, color: AppColors.textPrimary),
-              const SizedBox(width: 6),
-              Text(_rangeLabel(_selectedTime),
-                style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-              const Icon(Icons.arrow_drop_down_rounded, size: 20, color: AppColors.textPrimary),
-            ],
-          ),
+    return GestureDetector(
+      onTap: _showTimePicker,
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: AppUI.chip(color: AppColors.primary, radius: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.schedule_rounded, size: 16, color: AppColors.textPrimary),
+            const SizedBox(width: 6),
+            Text(_rangeLabel(_selectedTime),
+              style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+            const Icon(Icons.arrow_drop_down_rounded, size: 20, color: AppColors.textPrimary),
+          ],
         ),
       ),
     );
@@ -526,24 +530,14 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
 
       String pairText(List<ScheduleModel> list) => list.map(_pairLabel).join(' / ');
       String waitingText(List<ScheduleModel> list) =>
-          list.isEmpty ? '' : 'بانتظار: ${list.map(_candidateLabel).join(' • ')}';
+          list.isEmpty ? '' : 'بالانتظار: ${list.map(_candidateLabel).join(' • ')}';
 
-      if (full) {
-        bgColor = AppColors.confirmedGreen;
-        borderColor = AppColors.border;
-        icon = Icons.lock_rounded;
-        iconColor = AppColors.onSuccess;
-        subtitleText = [
-          pairText(confirmedPairs),
-          waitingText(available),
-        ].where((t) => t.isNotEmpty).join('\n');
-        subtitleColor = AppColors.onSuccess;
-        footerText = 'محجوزة';
-        interactive = false;
-      } else if (myConfirmed.isNotEmpty) {
-        final s = myConfirmed.first;
-        final myRole = s.bookedByRole ??
-            (s.role != null ? (s.role == 'عارض' ? 'مسمع' : 'عارض') : null);
+      if (myConfirmed.isNotEmpty || myAccepted.isNotEmpty) {
+        final s = myConfirmed.isNotEmpty ? myConfirmed.first : myAccepted.first;
+        final myRole = myConfirmed.isNotEmpty
+            ? (s.bookedByRole ??
+                (s.role != null ? (s.role == 'عارض' ? 'مسمع' : 'عارض') : null))
+            : s.role;
         bgColor = AppColors.primary;
         borderColor = AppColors.border;
         icon = Icons.person_rounded;
@@ -555,20 +549,19 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         ].where((t) => t.isNotEmpty).join('\n');
         subtitleColor = AppColors.onPrimary;
         footerText = 'متاح';
-      } else if (myAccepted.isNotEmpty) {
-        final s = myAccepted.first;
-        bgColor = AppColors.primary;
+        interactive = true;
+      } else if (full) {
+        bgColor = AppColors.confirmedGreen;
         borderColor = AppColors.border;
-        icon = Icons.person_rounded;
-        iconColor = AppColors.onPrimary;
+        icon = Icons.lock_rounded;
+        iconColor = AppColors.onSuccess;
         subtitleText = [
-          'أنت حجزت${s.role == null ? '' : ' (${s.role})'}',
           pairText(confirmedPairs),
           waitingText(available),
         ].where((t) => t.isNotEmpty).join('\n');
-        subtitleColor = AppColors.onPrimary;
-        footerText = 'متاح';
-        interactive = false;
+        subtitleColor = AppColors.onSuccess;
+        footerText = 'محجوزة';
+        interactive = true;
       } else if (myWaiting.isNotEmpty) {
         final s = myWaiting.first;
         bgColor = AppColors.primary;
@@ -615,8 +608,8 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
     }
 
     if (classroom == 'أونلاين') {
-      final hasBooking = schedules.any((s) => s.bookedBy != null);
-      final orange = hasBooking;
+      final hasSign = schedules.isNotEmpty;
+      final orange = hasSign;
       bgColor = orange ? AppColors.primary : AppColors.background;
       borderColor = AppColors.border;
       icon = Icons.add_rounded;

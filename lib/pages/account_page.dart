@@ -820,12 +820,12 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
     if (!mounted) return;
 
     users.sort((a, b) {
-      final aLast = (a['lastSignIn'] as Timestamp?)?.toDate();
-      final bLast = (b['lastSignIn'] as Timestamp?)?.toDate();
-      if (aLast != null && bLast != null) return bLast.compareTo(aLast);
       final aCreated = (a['createdAt'] as Timestamp?)?.toDate();
       final bCreated = (b['createdAt'] as Timestamp?)?.toDate();
       if (aCreated != null && bCreated != null) return bCreated.compareTo(aCreated);
+      final aLast = (a['lastSignIn'] as Timestamp?)?.toDate();
+      final bLast = (b['lastSignIn'] as Timestamp?)?.toDate();
+      if (aLast != null && bLast != null) return bLast.compareTo(aLast);
       return 0;
     });
 
@@ -1045,12 +1045,12 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
 
     final updated = await widget.compService.getAllUsers();
     updated.sort((a, b) {
-      final aLast = (a['lastSignIn'] as Timestamp?)?.toDate();
-      final bLast = (b['lastSignIn'] as Timestamp?)?.toDate();
-      if (aLast != null && bLast != null) return bLast.compareTo(aLast);
       final aCreated = (a['createdAt'] as Timestamp?)?.toDate();
       final bCreated = (b['createdAt'] as Timestamp?)?.toDate();
       if (aCreated != null && bCreated != null) return bCreated.compareTo(aCreated);
+      final aLast = (a['lastSignIn'] as Timestamp?)?.toDate();
+      final bLast = (b['lastSignIn'] as Timestamp?)?.toDate();
+      if (aLast != null && bLast != null) return bLast.compareTo(aLast);
       return 0;
     });
     return updated;
@@ -1083,12 +1083,12 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
 
     final updated = await widget.compService.getAllUsers();
     updated.sort((a, b) {
-      final aLast = (a['lastSignIn'] as Timestamp?)?.toDate();
-      final bLast = (b['lastSignIn'] as Timestamp?)?.toDate();
-      if (aLast != null && bLast != null) return bLast.compareTo(aLast);
       final aCreated = (a['createdAt'] as Timestamp?)?.toDate();
       final bCreated = (b['createdAt'] as Timestamp?)?.toDate();
       if (aCreated != null && bCreated != null) return bCreated.compareTo(aCreated);
+      final aLast = (a['lastSignIn'] as Timestamp?)?.toDate();
+      final bLast = (b['lastSignIn'] as Timestamp?)?.toDate();
+      if (aLast != null && bLast != null) return bLast.compareTo(aLast);
       return 0;
     });
     return updated;

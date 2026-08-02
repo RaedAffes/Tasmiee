@@ -506,7 +506,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
               ),
               child: Center(
                 child: Text(
-                  isBooked ? '${s.successfulParties} حزب ناجح' : 'بانتظار المسمع',
+                  isBooked ? '${s.successfulParties} حزب ناجح' : 'بالانتظار المسمع',
                   style: GoogleFonts.cairo(
                     fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.blueDark),
                 ),

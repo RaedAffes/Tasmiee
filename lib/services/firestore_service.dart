@@ -261,20 +261,13 @@ class FirestoreService {
     return ref.id;
   }
 
-  /// Renames the room and every schedule carrying the old name, so the new
-  /// name appears everywhere (calendar, achievements, rankings, history).
+  /// Renames only the classroom itself. Existing schedules and saved
+  /// achievements keep the old classroom name — only new bookings will be
+  /// stored under the new name.
   Future<void> renameClassroom(String id, String oldName, String newName) async {
     final trimmed = newName.trim();
     if (trimmed.isEmpty || trimmed == 'أونلاين') return;
     if (oldName == trimmed) return;
-    final snap = await schedules.where('classroom', isEqualTo: oldName).get();
-    if (snap.docs.isNotEmpty) {
-      final batch = _db.batch();
-      for (final doc in snap.docs) {
-        batch.update(doc.reference, {'classroom': trimmed});
-      }
-      await batch.commit();
-    }
     await _classroomsRef.doc(id).update({'name': trimmed});
   }
 

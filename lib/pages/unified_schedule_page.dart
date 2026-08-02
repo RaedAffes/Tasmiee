@@ -260,11 +260,28 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
       return;
     }
 
+    // The slot owner whose slot was accepted by a partner can also cancel.
+    final myAcceptedSlot = inBox.where((s) =>
+        s.userId == uid && s.bookedBy != null && s.bookedBy != uid).toList();
+    if (myAcceptedSlot.isNotEmpty) {
+      _cancelBooking(myAcceptedSlot.first);
+      return;
+    }
+
     final myAvailableSlot = inBox.where((s) =>
       s.userId == uid && s.status == ScheduleStatus.available
     ).toList();
     if (myAvailableSlot.isNotEmpty) {
       _cancelOwnSlot(myAvailableSlot.first);
+      return;
+    }
+
+    // A room is full once the accepted meetings reach its max pair count.
+    // Only pair members can open it (to cancel) — everyone else gets an error.
+    final confirmedPairs = inBox.where((s) => s.bookedBy != null).length;
+    final cap = _placesOf(classroom);
+    if (confirmedPairs > 0 && confirmedPairs >= cap) {
+      PremiumSnackbar.show(context, 'الغرفة ممتلئة', isError: true);
       return;
     }
 
@@ -379,44 +396,17 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
     // flexible slots with no stored role).
     final compatible = available.where((s) => s.role != 'عارض').toList();
 
-    if (available.isEmpty) {
-      if (_isMulti(classroom)) {
-        final myOwnAvailable = _schedules.where((s) =>
-          s.date.day == date.day && s.date.month == date.month &&
-          s.date.year == date.year && s.startTime == time &&
-          s.classroom == classroom && s.userId == uid &&
-          s.status == ScheduleStatus.available
-        ).toList();
-        if (myOwnAvailable.isNotEmpty) {
-          _cancelOwnSlot(myOwnAvailable.first);
-          return;
-        }
-      }
-      if (confirmed >= cap) {
-        PremiumSnackbar.show(context, 'لا توجد أماكن متاحة في هذه القاعة', isError: true);
-        return;
-      }
-      _confirmPostSlot(date, time, classroom, 'عارض');
-      return;
-    }
-
-    // There are offers but none fits the عارض role. In multi boxes the user
-    // can still add their own عارض slot; in single-place rooms they can't.
-    if (compatible.isEmpty) {
-      if (_isMulti(classroom)) {
-        if (confirmed >= cap) {
-          PremiumSnackbar.show(context, 'لا توجد أماكن متاحة في هذه القاعة', isError: true);
-          return;
-        }
-        _confirmPostSlot(date, time, classroom, 'عارض');
-      } else {
-        PremiumSnackbar.show(context, 'المواعيد المتاحة هنا مخصصة لنمط عارض، اختر نمط مسمع', isError: true);
-      }
-      return;
-    }
-
+    // A room is full once the accepted meetings reach its max pair count.
     if (confirmed >= cap) {
-      PremiumSnackbar.show(context, 'لا توجد أماكن متاحة في هذه القاعة', isError: true);
+      PremiumSnackbar.show(context, 'الغرفة ممتلئة', isError: true);
+      return;
+    }
+
+    // Multiple candidates may sign up in any classroom — even a single-pair
+    // one — as long as the room is not full yet. Post your own عارض slot
+    // when there is no مسمع offer to accept.
+    if (available.isEmpty || compatible.isEmpty) {
+      _confirmPostSlot(date, time, classroom, 'عارض');
       return;
     }
 
@@ -480,72 +470,25 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
     // flexible slots with no stored role).
     final compatible = othersAvailable.where((s) => s.role != 'مسمع').toList();
 
-    // There are offers but none fits the مسمع role. In multi boxes the user
-    // can still add their own مسمع slot; in single-place rooms they can't.
-    if (othersAvailable.isNotEmpty && compatible.isEmpty) {
-      if (_isMulti(classroom)) {
-        if (confirmed >= cap) {
-          PremiumSnackbar.show(context, 'لا توجد أماكن متاحة في هذه القاعة', isError: true);
-          return;
-        }
-        _confirmPostSlot(date, time, classroom, 'مسمع');
-      } else {
-        PremiumSnackbar.show(context, 'المواعيد المتاحة هنا مخصصة لنمط مسمع، اختر نمط عارض', isError: true);
-      }
-      return;
-    }
-
-    if (othersAvailable.isNotEmpty) {
-      if (confirmed >= cap) {
-        PremiumSnackbar.show(context, 'لا توجد أماكن متاحة في هذه القاعة', isError: true);
-        return;
-      }
-      _showCandidatesPicker(
-        compatible,
-        title: 'مع من تريد الاجتماع؟',
-        onPick: (s) => _confirmBooking(s, 'مسمع'),
-        onAddOwn: () => _confirmPostSlot(date, time, classroom, 'مسمع'),
-      );
-      return;
-    }
-
-    if (!_isMulti(classroom)) {
-      final others = _schedules.where((s) =>
-        s.date.day == date.day && s.date.month == date.month &&
-        s.date.year == date.year && s.startTime == time &&
-        s.classroom == classroom && s.userId != uid
-      ).toList();
-      if (others.isNotEmpty) {
-        PremiumSnackbar.show(context, 'هذه القاعة محجوزة من شخص آخر', isError: true);
-        return;
-      }
-    }
-
+    // A room is full once the accepted meetings reach its max pair count.
     if (confirmed >= cap) {
-      PremiumSnackbar.show(context, 'لا توجد أماكن متاحة في هذه القاعة', isError: true);
+      PremiumSnackbar.show(context, 'الغرفة ممتلئة', isError: true);
       return;
     }
 
-    final now = DateTime.now();
-    final endTime = '${int.parse(time.split(':')[0]) + 1}:${time.split(':')[1]}';
-    PremiumDialog.show(
-      context,
-      title: 'تأكيد الحجز',
-      message: 'القاعة: $classroom\nالوقت: $time - $endTime\nنمطك: مسمع',
-      confirmLabel: 'تأكيد',
-      cancelLabel: 'تراجع',
-      onConfirm: () {
-        _service.addSchedule(ScheduleModel(
-          id: '', userId: uid,
-          date: date, startTime: time,
-          endTime: endTime,
-          classroom: classroom, status: ScheduleStatus.available,
-          competitionId: widget.activeComp?.id,
-          role: 'مسمع',
-          createdAt: now,
-        ));
-        PremiumSnackbar.show(context, 'تم الحجز بنجاح');
-      },
+    // Multiple candidates may sign up in any classroom — even a single-pair
+    // one — as long as the room is not full yet. Post your own مسمع slot
+    // when there is no عارض offer to accept.
+    if (othersAvailable.isEmpty || compatible.isEmpty) {
+      _confirmPostSlot(date, time, classroom, 'مسمع');
+      return;
+    }
+
+    _showCandidatesPicker(
+      compatible,
+      title: 'مع من تريد الاجتماع؟',
+      onPick: (s) => _confirmBooking(s, 'مسمع'),
+      onAddOwn: () => _confirmPostSlot(date, time, classroom, 'مسمع'),
     );
   }
 

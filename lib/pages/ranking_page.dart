@@ -617,7 +617,7 @@ class _RankingPodium extends StatelessWidget {
                       },
                     )
                   : Center(
-                      child: Text('بانتظار بدء التسجيل', style: GoogleFonts.cairo(
+                      child: Text('بالانتظار بدء التسجيل', style: GoogleFonts.cairo(
                         fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                     ),
             ),

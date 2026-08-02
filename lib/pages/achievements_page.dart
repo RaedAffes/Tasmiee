@@ -9,6 +9,7 @@ import '../services/competition_service.dart';
 import '../services/firestore_service.dart';
 import '../widgets/premium_widgets.dart';
 import '../widgets/paper_calendar.dart';
+import '../widgets/competition_day_calendar.dart';
 
 class AchievementsPage extends StatefulWidget {
   final CompetitionModel? activeComp;
@@ -42,6 +43,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
     final now = DateTime.now();
     _calMonth = now.month;
     _calYear = now.year;
+    _selectedDate = DateTime(now.year, now.month, now.day);
   }
 
   bool _sameDay(DateTime a, DateTime b) =>
@@ -67,6 +69,17 @@ class _AchievementsPageState extends State<AchievementsPage> {
     final m2 = int.tryParse(parts2[1]) ?? 0;
     final totalMinutes = (h2 * 60 + m2) - (h1 * 60 + m1);
     return totalMinutes ~/ 60;
+  }
+
+  int _calcSessionHours(AchievementSession s) {
+    final parts1 = s.startTime.split(':');
+    final parts2 = s.endTime.split(':');
+    if (parts1.length != 2 || parts2.length != 2) return 1;
+    final h1 = int.tryParse(parts1[0]) ?? 0;
+    final m1 = int.tryParse(parts1[1]) ?? 0;
+    final h2 = int.tryParse(parts2[0]) ?? 0;
+    final m2 = int.tryParse(parts2[1]) ?? 0;
+    return ((h2 * 60 + m2) - (h1 * 60 + m1)) ~/ 60;
   }
 
   Future<void> _loadNames(List<String> uids) async {
@@ -261,8 +274,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
         }
         final schedules = snapshot.data ?? [];
         final uid = _uid;
-        final mySlotsAll = schedules.where((s) => s.userId == uid).toList();
-        final mySessionsAll = schedules.where((s) => s.bookedBy == uid).toList();
+        final mySlotsAll = schedules.where((s) => s.presenterUid == uid).toList();
+        final mySessionsAll = schedules.where((s) => s.testerUid == uid).toList();
         final mySlots = _selectedDate == null
             ? mySlotsAll
             : mySlotsAll.where((s) => _sameDay(s.date, _selectedDate!)).toList();
@@ -662,7 +675,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
   }
 
   Widget _buildSlotCard(ScheduleModel s) {
-    final testerName = _userNames[s.bookedBy] ?? (s.bookedBy == null ? '…' : s.bookedBy!);
+    final testerName = _userNames[s.testerUid] ?? (s.testerUid.isEmpty ? '…' : s.testerUid);
     final isBooked = s.bookedBy != null && s.bookedBy!.isNotEmpty;
     return GestureDetector(
       onTap: isBooked ? () => _showPartiesDialog(s) : null,
@@ -726,8 +739,8 @@ class _AchievementsPageState extends State<AchievementsPage> {
   }
 
   Widget _buildSessionCard(ScheduleModel s, {bool readOnly = false}) {
-    final presenterName = _userNames[s.userId] ?? (s.userId.isEmpty ? 'عارض' : s.userId);
-    final testerName = _userNames[s.bookedBy] ?? (s.bookedBy?.isNotEmpty == true ? s.bookedBy! : 'مسمع');
+    final presenterName = _userNames[s.presenterUid] ?? (s.presenterUid.isEmpty ? 'عارض' : s.presenterUid);
+    final testerName = _userNames[s.testerUid] ?? (s.testerUid.isEmpty ? 'مسمع' : s.testerUid);
     return GestureDetector(
       onTap: readOnly ? null : () => _showPartiesDialog(s),
       child: Container(
@@ -787,7 +800,7 @@ class _AchievementsPageState extends State<AchievementsPage> {
   // ── Parties dialog ──────────────────────────────────────────
 
   Future<void> _showPartiesDialog(ScheduleModel s) async {
-    final testerName = _userNames[s.bookedBy] ?? (s.bookedBy?.isNotEmpty == true ? s.bookedBy! : 'مسمع');
+    final testerName = _userNames[s.testerUid] ?? (s.testerUid.isEmpty ? 'مسمع' : s.testerUid);
     var count = s.successfulParties;
     var saving = false;
 
@@ -998,89 +1011,166 @@ class _AchievementsPageState extends State<AchievementsPage> {
 
   Future<void> _showHistoryDialog(CompetitionModel comp, AchievementHistory history) async {
     final uid = _uid;
-    final myPresenter = history.presenterAchievements[uid] ?? 0;
-    final myTester = history.testerAchievements[uid] ?? 0;
-    final myPresenterSessions = (history.presenterSessions[uid] ?? []).reversed.toList();
-    final myTesterSessions = (history.testerSessions[uid] ?? []).reversed.toList();
+    final myPresenterSessions = (history.presenterSessions[uid] ?? []).toList();
+    final myTesterSessions = (history.testerSessions[uid] ?? []).toList();
 
     await _loadNames(myTesterSessions.map((s) => s.presenterId).toList());
     if (!mounted) return;
 
-    showModalBottomSheet(
+    showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.border,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-          ),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
-                      boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
-                    ),
-                    child: const Icon(Icons.emoji_events_rounded, size: 32, color: AppColors.surface),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    comp.title,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${_formatDate(comp.startDate)} — ${_formatDate(comp.endDate)}',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 24),
-                  _buildHistoryStat(
-                    icon: Icons.record_voice_over_rounded,
-                    color: AppColors.primary,
-                    label: 'إنجازي كعارض',
-                    value: myPresenter,
-                    unit: 'نقطة',
-                    detail: myPresenterSessions.isNotEmpty ? '${myPresenterSessions.length} موعد مقبول' : null,
-                  ),
-                  if (myPresenterSessions.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    ...myPresenterSessions.map((s) => _buildHistorySessionRow(s, isTester: false)),
-                  ],
-                  const SizedBox(height: 14),
-                  _buildHistoryStat(
-                    icon: Icons.headphones_rounded,
-                    color: AppColors.gold,
-                    label: 'إنجازي كمسمع',
-                    value: myTester,
-                    unit: 'نقطة',
-                    detail: myTesterSessions.isNotEmpty ? '${myTesterSessions.length} جلسة' : null,
-                  ),
-                  if (myTesterSessions.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    ...myTesterSessions.map((s) => _buildHistorySessionRow(s, isTester: true)),
-                  ],
-                ],
+      builder: (_) {
+        DateTime? day;
+        return StatefulBuilder(
+          builder: (ctx, setDlgState) {
+            final shownPresenter = day == null
+                ? myPresenterSessions
+                : myPresenterSessions.where((s) => _sameDay(s.date, day!)).toList();
+            final shownTester = day == null
+                ? myTesterSessions
+                : myTesterSessions.where((s) => _sameDay(s.date, day!)).toList();
+            final presenterPoints = shownPresenter.fold<int>(0, (sum, s) => sum + _calcSessionHours(s));
+            final testerPoints = shownTester.fold<int>(0, (sum, s) => sum + s.parties);
+            final activeDates = <DateTime>{
+              for (final s in [...myPresenterSessions, ...myTesterSessions])
+                DateTime(s.date.year, s.date.month, s.date.day),
+            };
+
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppUI.cardRadius),
+                side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
               ),
-            ),
-          ),
-        ),
-      ),
+              backgroundColor: AppColors.surface,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
+                child: SafeArea(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+                            boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
+                          ),
+                          child: const Icon(Icons.emoji_events_rounded, size: 32, color: AppColors.surface),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          comp.title,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${_formatDate(comp.startDate)} — ${_formatDate(comp.endDate)}',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 16),
+                        AppUI.sectionHeader('أداء يوم محدد'),
+                        const SizedBox(height: 12),
+                        CompetitionDayCalendar(
+                          start: comp.startDate,
+                          end: comp.endDate,
+                          activeDates: activeDates,
+                          selected: day ?? DateTime(comp.startDate.year, comp.startDate.month, comp.startDate.day),
+                          onSelected: (d) => setDlgState(() => day = d),
+                        ),
+                        const SizedBox(height: 16),
+                        if (day != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+                            ),
+                            child: Text(
+                              'أداء يوم ${_formatDate(day!)}',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.cairo(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primaryDark,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        _buildHistoryStat(
+                          icon: Icons.record_voice_over_rounded,
+                          color: AppColors.primary,
+                          label: day == null ? 'إنجازي كعارض' : 'إنجازي كعارض في هذا اليوم',
+                          value: presenterPoints,
+                          unit: 'نقطة',
+                          detail: shownPresenter.isNotEmpty ? '${shownPresenter.length} موعد مقبول' : null,
+                        ),
+                        if (shownPresenter.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          ...shownPresenter.map((s) => _buildHistorySessionRow(s, isTester: false)),
+                        ],
+                        const SizedBox(height: 14),
+                        _buildHistoryStat(
+                          icon: Icons.headphones_rounded,
+                          color: AppColors.gold,
+                          label: day == null ? 'إنجازي كمسمع' : 'إنجازي كمسمع في هذا اليوم',
+                          value: testerPoints,
+                          unit: 'نقطة',
+                          detail: shownTester.isNotEmpty ? '${shownTester.length} جلسة' : null,
+                        ),
+                        if (shownTester.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          ...shownTester.map((s) => _buildHistorySessionRow(s, isTester: true)),
+                        ],
+                        const SizedBox(height: 16),
+                        GestureDetector(
+                          onTap: day != null ? () => setDlgState(() => day = null) : null,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: AppUI.button(
+                              color: AppColors.primary,
+                              radius: 12,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  day != null ? Icons.view_agenda_rounded : Icons.event_note_rounded,
+                                  size: 16,
+                                  color: AppColors.textPrimary,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  day != null ? 'عرض كل الإنجازات' : 'أنت تشاهد كل الإنجازات',
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

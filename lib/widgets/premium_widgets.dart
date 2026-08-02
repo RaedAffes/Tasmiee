@@ -224,63 +224,47 @@ class PremiumBottomSheet {
     required String title,
     required List<Widget> items,
   }) {
-    showModalBottomSheet(
+    showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-          border: const Border(
-            top: BorderSide(color: AppColors.border, width: AppUI.borderWidth),
-            left: BorderSide(color: AppColors.border, width: AppUI.borderWidth),
-            right: BorderSide(color: AppColors.border, width: AppUI.borderWidth),
-          ),
-          boxShadow: [
-            AppUI.hardShadow(color: AppColors.border, offset: const Offset(0, -6)),
-          ],
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppUI.cardRadius),
+          side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 5,
-                decoration: AppUI.chip(
-                  color: AppColors.border,
-                  borderColor: AppColors.border,
-                  radius: 3,
+        backgroundColor: AppColors.surface,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: AppUI.chip(color: AppColors.primary, radius: 8),
+                      child: const Icon(Icons.people_rounded, size: 18, color: AppColors.textPrimary),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(title, style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: AppUI.chip(color: AppColors.primary, radius: 8),
-                    child: const Icon(Icons.people_rounded, size: 18, color: AppColors.textPrimary),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(title, style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              const Divider(height: 2, thickness: 2, color: AppColors.border),
-              const SizedBox(height: 14),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: items,
+                const SizedBox(height: 14),
+                const Divider(height: 2, thickness: 2, color: AppColors.border),
+                const SizedBox(height: 14),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: items,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

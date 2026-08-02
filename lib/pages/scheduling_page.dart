@@ -5,8 +5,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_ui.dart';
 import '../models/competition_model.dart';
 import '../services/competition_service.dart';
-import 'presenter_mode.dart';
-import 'tester_mode.dart';
+import 'unified_schedule_page.dart';
 import 'ranking_page.dart';
 import 'account_page.dart';
 import 'achievements_page.dart';
@@ -120,13 +119,7 @@ class _SchedulingPageState extends State<SchedulingPage> {
             )),
             _KeepAlive(child: RankingPage(activeComp: _activeComp, compService: _compService)),
             _KeepAlive(child: AchievementsPage(activeComp: _activeComp, compService: _compService)),
-            _KeepAlive(child: TesterMode(
-              activeComp: _activeComp,
-              weekStart: _weekStart,
-              selectedDate: _selectedDate,
-              onDateChanged: _onDateChanged,
-            )),
-            _KeepAlive(child: PresenterMode(
+            _KeepAlive(child: UnifiedSchedulePage(
               activeComp: _activeComp,
               weekStart: _weekStart,
               selectedDate: _selectedDate,
@@ -143,8 +136,7 @@ class _SchedulingPageState extends State<SchedulingPage> {
       (Icons.person_rounded, 'الحساب'),
       (Icons.leaderboard_rounded, 'الترتيب'),
       (Icons.emoji_events_rounded, 'الإنجازات'),
-      (Icons.headphones_rounded, 'مسمع'),
-      (Icons.school_rounded, 'عارض'),
+      (Icons.headphones_rounded, 'تسميع'),
     ];
 
     const inactiveColor = Color(0xFF8A8072);

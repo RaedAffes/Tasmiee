@@ -50,7 +50,12 @@ class FirestoreService {
   /// Books a schedule for a tester. Refuses to overwrite an existing booking
   /// and returns `false` when the slot is no longer available, so a stale
   /// picker selection can never silently steal another tester's session.
-  Future<bool> requestBooking(String scheduleId, String testerId, {String? competitionId}) async {
+  ///
+  /// When the slot creator chose a role (`role`) and the acceptor declares
+  /// `bookedByRole`, the booking is rejected if both are the same: a meeting
+  /// must pair عارض with مسمع. Legacy slots without a role are flexible.
+  Future<bool> requestBooking(String scheduleId, String testerId,
+      {String? competitionId, String? bookedByRole}) async {
     final ref = schedules.doc(scheduleId);
     try {
       final result = await _db.runTransaction((txn) async {
@@ -60,9 +65,14 @@ class FirestoreService {
         final status = ScheduleStatus.values[data['status'] as int? ?? 0];
         final bookedBy = data['bookedBy'] as String?;
         if (status != ScheduleStatus.available || bookedBy != null) return false;
+        final creatorRole = data['role'] as String?;
+        if (creatorRole != null && bookedByRole != null && creatorRole == bookedByRole) {
+          return false;
+        }
         txn.update(ref, {
           'status': ScheduleStatus.confirmed.index,
           'bookedBy': testerId,
+          'bookedByRole': bookedByRole,
           'competitionId': ?competitionId,
         });
         txn.set(_bookings.doc(), {
@@ -94,6 +104,7 @@ class FirestoreService {
         txn.update(ref, {
           'status': ScheduleStatus.available.index,
           'bookedBy': null,
+          'bookedByRole': null,
         });
         return true;
       });
@@ -327,12 +338,11 @@ class FirestoreService {
   Map<String, int> _buildPresenterMap(QuerySnapshot snap) {
     final map = <String, int>{};
     for (final doc in snap.docs) {
-      final data = doc.data() as Map<String, dynamic>;
-      final status = data['status'] as int? ?? 0;
-      if (status == ScheduleStatus.blocked.index) continue;
-      final uid = data['userId'] as String? ?? '';
+      final s = ScheduleModel.fromFirestore(doc);
+      if (s.status == ScheduleStatus.blocked) continue;
+      final uid = s.presenterUid;
       if (uid.isEmpty) continue;
-      final hours = _calcHours(data['startTime'] as String? ?? '', data['endTime'] as String? ?? '');
+      final hours = _calcHours(s.startTime, s.endTime);
       map[uid] = (map[uid] ?? 0) + hours;
     }
     return map;
@@ -341,14 +351,11 @@ class FirestoreService {
   Map<String, int> _buildTesterMap(QuerySnapshot snap) {
     final map = <String, int>{};
     for (final doc in snap.docs) {
-      final data = doc.data() as Map<String, dynamic>;
-      final status = data['status'] as int? ?? 0;
-      if (status == ScheduleStatus.blocked.index) continue;
-      final uid = data['bookedBy'] as String?;
-      if (uid != null) {
-        final parties = data['successfulParties'] as int? ?? 0;
-        map[uid] = (map[uid] ?? 0) + parties;
-      }
+      final s = ScheduleModel.fromFirestore(doc);
+      if (s.status == ScheduleStatus.blocked) continue;
+      final uid = s.testerUid;
+      if (uid.isEmpty) continue;
+      map[uid] = (map[uid] ?? 0) + s.successfulParties;
     }
     return map;
   }

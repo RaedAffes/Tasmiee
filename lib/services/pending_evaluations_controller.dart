@@ -11,8 +11,8 @@ import 'firestore_service.dart';
 /// recorded yet.
 ///
 /// Drives the notification badge on the الإنجازات tab and the bell icon on
-/// the "إنجازاتي كعارض" label. Both stay until the عارض records the أحزاب
-/// (successfulParties > 0) for every pending meeting.
+/// the "إنجازاتي كعارض" label. The badge/bell disappear as soon as the user
+/// taps the label ([markSeen]); recording the أحزاب also clears them.
 class PendingEvaluationsController extends ChangeNotifier {
   PendingEvaluationsController._();
 
@@ -23,14 +23,17 @@ class PendingEvaluationsController extends ChangeNotifier {
   StreamSubscription<List<ScheduleModel>>? _sub;
   Timer? _timer;
   List<ScheduleModel> _pending = [];
+  Set<String> _seen = {};
+  String? _seenUid;
 
   List<ScheduleModel> get pending => List.unmodifiable(_pending);
 
   /// True when there is at least one meeting whose أحزاب still need to be
-  /// recorded. Clears automatically once successfulParties is set.
+  /// recorded and the user has not dismissed the notification yet.
   bool get hasNew {
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    return uid != null && _pending.isNotEmpty;
+    if (uid == null || _pending.isEmpty) return false;
+    return _pending.any((s) => !_seen.contains(s.id));
   }
 
   void start() {
@@ -45,8 +48,22 @@ class PendingEvaluationsController extends ChangeNotifier {
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => _recompute());
   }
 
+  /// Hides the notification immediately (tapped the label). The badge/bell
+  /// stay hidden until new pending meetings arrive.
+  void markSeen() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    _seenUid = uid;
+    _seen.addAll(_pending.map((s) => s.id));
+    notifyListeners();
+  }
+
   void _recompute() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (_seenUid != uid) {
+      _seenUid = uid;
+      _seen = {};
+    }
     final now = DateTime.now();
     final filtered = _pending.where((s) {
       if (s.status != ScheduleStatus.confirmed) return false;

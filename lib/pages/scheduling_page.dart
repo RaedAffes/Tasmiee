@@ -211,8 +211,8 @@ class _SchedulingPageState extends State<SchedulingPage> {
                 top: -3,
                 right: -4,
                 child: Icon(
-                  Icons.notifications_outlined,
-                  size: 14,
+                  Icons.notifications,
+                  size: 15,
                   color: AppColors.error,
                 ),
               ),

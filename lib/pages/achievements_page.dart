@@ -388,55 +388,59 @@ class AchievementsPageState extends State<AchievementsPage> {
     );
   }
 
-  /// "إنجازاتي كعارض" label with a notification bell. The bell and the hint
-  /// message stay until the عارض records the أحزاب for every pending meeting.
+  /// "إنجازاتي كعارض" label with a notification bell. Tapping the label
+  /// dismisses the notification immediately.
   Widget _buildPresenterSectionTitle() {
-    return ListenableBuilder(
-      listenable: PendingEvaluationsController.instance,
-      builder: (context, _) {
-        final hasNew = PendingEvaluationsController.instance.hasNew;
-        return Padding(
-          key: _presenterSectionKey,
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  if (hasNew) ...[
-                    const Icon(Icons.notifications_outlined, size: 20, color: AppColors.error),
-                    const SizedBox(width: 10),
-                  ],
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text('إنجازاتي كعارض', textAlign: TextAlign.center, style: GoogleFonts.cairo(
-                        fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                      const SizedBox(height: 3),
-                      Text('نقطة عن كل ساعة', textAlign: TextAlign.center, style: GoogleFonts.cairo(
-                        fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+    return GestureDetector(
+      onTap: () => PendingEvaluationsController.instance.markSeen(),
+      behavior: HitTestBehavior.opaque,
+      child: ListenableBuilder(
+        listenable: PendingEvaluationsController.instance,
+        builder: (context, _) {
+          final hasNew = PendingEvaluationsController.instance.hasNew;
+          return Padding(
+            key: _presenterSectionKey,
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (hasNew) ...[
+                      const Icon(Icons.notifications, size: 20, color: AppColors.error),
+                      const SizedBox(width: 10),
                     ],
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text('إنجازاتي كعارض', textAlign: TextAlign.center, style: GoogleFonts.cairo(
+                          fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                        const SizedBox(height: 3),
+                        Text('نقطة عن كل ساعة', textAlign: TextAlign.center, style: GoogleFonts.cairo(
+                          fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  ],
+                ),
+                if (hasNew) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'الرجاء تحديد الأحزاب الناجحة هنا',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.cairo(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.error,
+                    ),
                   ),
                 ],
-              ),
-              if (hasNew) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'الرجاء تحديد الأحزاب الناجحة هنا',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.cairo(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.error,
-                  ),
-                ),
               ],
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 

@@ -7,6 +7,7 @@ import '../services/competition_service.dart';
 import '../services/classroom_controller.dart';
 import '../models/competition_model.dart';
 import '../models/schedule_model.dart';
+import '../models/classroom_model.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_ui.dart';
 import '../widgets/premium_widgets.dart';
@@ -863,7 +864,7 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
               itemCount: users.length,
               itemBuilder: (_, i) {
                 final u = users[i];
-                final uid = u['uid'] as String;
+                final uid = u['uid'] as String? ?? '';
                 final name = u['name'] as String? ?? 'مستخدم';
                 final email = u['email'] as String? ?? '';
                 final isAdmin = u['role'] == 'admin';
@@ -1147,8 +1148,8 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
           final data = doc.data() as Map<String, dynamic>;
           if (data['status'] == ScheduleStatus.blocked.index) {
             final date = (data['date'] as Timestamp).toDate();
-            final startTime = data['startTime'] as String;
-            final classroom = data['classroom'] as String;
+            final startTime = data['startTime'] as String? ?? '';
+            final classroom = data['classroom'] as String? ?? '';
             final key = '${date.year}-${date.month}-${date.day}|$startTime|$classroom';
             initialBlockedStatus[key] = true;
             blockedStatus[key] = true;
@@ -1472,7 +1473,7 @@ class _ClassroomsDialogState extends State<_ClassroomsDialog> {
       PremiumSnackbar.show(context, 'أدخل اسم القاعة أولاً', isError: true);
       return;
     }
-    if (name == 'أونلاين' || controller.rooms.any((r) => r.value == name)) {
+    if (name == 'أونلاين' || controller.rooms.any((r) => r.name == name)) {
       PremiumSnackbar.show(context, 'هذه القاعة موجودة بالفعل', isError: true);
       return;
     }
@@ -1489,11 +1490,11 @@ class _ClassroomsDialogState extends State<_ClassroomsDialog> {
   Future<void> _saveRename(String id) async {
     final name = editController.text.trim();
     if (name.isEmpty) return;
-    if (name == 'أونلاين' || controller.rooms.any((r) => r.key != id && r.value == name)) {
+    if (name == 'أونلاين' || controller.rooms.any((r) => r.id != id && r.name == name)) {
       PremiumSnackbar.show(context, 'هذه القاعة موجودة بالفعل', isError: true);
       return;
     }
-    final oldName = controller.rooms.firstWhere((r) => r.key == id, orElse: () => MapEntry(id, '')).value;
+    final oldName = controller.rooms.firstWhere((r) => r.id == id, orElse: () => ClassroomInfo(id: id, name: '')).name;
     if (oldName == name) {
       editingId.clear();
       editController.clear();
@@ -1511,19 +1512,19 @@ class _ClassroomsDialogState extends State<_ClassroomsDialog> {
     }
   }
 
-  Future<void> _deleteRoom(MapEntry<String, String> room) async {
+  Future<void> _deleteRoom(ClassroomInfo room) async {
     final confirmed = await PremiumDialog.show(
       context,
       title: 'حذف القاعة',
-      message: 'هل أنت متأكد؟ سيتم حذف الأوقات المحجوزة (غير المؤكدة) في «${room.value}» فقط، بينما تبقى المواعيد المؤكدة محفوظة باسم هذه القاعة حتى بعد حذفها.',
+      message: 'هل أنت متأكد؟ سيتم حذف الأوقات المحجوزة (غير المؤكدة) في «${room.name}» فقط، بينما تبقى المواعيد المؤكدة محفوظة باسم هذه القاعة حتى بعد حذفها.',
       confirmLabel: 'حذف',
       cancelLabel: 'إلغاء',
       confirmColor: AppColors.error,
     );
     if (confirmed != true) return;
     try {
-      await controller.delete(room.key, room.value);
-      editingId.remove(room.key);
+      await controller.delete(room.id, room.name);
+      editingId.remove(room.id);
     } catch (e) {
       if (mounted) {
         PremiumSnackbar.show(context, 'فشل الحذف: $e', isError: true);
@@ -1531,8 +1532,20 @@ class _ClassroomsDialogState extends State<_ClassroomsDialog> {
     }
   }
 
-  Widget _buildRoomRow(MapEntry<String, String> room) {
-    final isEditing = editingId.contains(room.key);
+  Future<void> _setPlaces(ClassroomInfo room, int delta) async {
+    final next = room.places + delta;
+    if (next < 1 || next > 20) return;
+    try {
+      await controller.setPlaces(room.id, next);
+    } catch (e) {
+      if (mounted) {
+        PremiumSnackbar.show(context, 'فشل تعديل الأماكن: $e', isError: true);
+      }
+    }
+  }
+
+  Widget _buildRoomRow(ClassroomInfo room) {
+    final isEditing = editingId.contains(room.id);
     final busy = controller.writing;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1548,12 +1561,12 @@ class _ClassroomsDialogState extends State<_ClassroomsDialog> {
                       autofocus: true,
                       textAlign: TextAlign.right,
                       decoration: _fieldDecoration('اسم القاعة'),
-                      onSubmitted: (_) => _saveRename(room.key),
+                      onSubmitted: (_) => _saveRename(room.id),
                     ),
                   ),
                   const SizedBox(width: 6),
                   GestureDetector(
-                    onTap: busy ? null : () => _saveRename(room.key),
+                    onTap: busy ? null : () => _saveRename(room.id),
                     child: Container(
                       width: 36, height: 36,
                       decoration: AppUI.button(color: AppColors.primary, radius: 8),
@@ -1575,44 +1588,92 @@ class _ClassroomsDialogState extends State<_ClassroomsDialog> {
                   ),
                 ],
               )
-            : Row(
+            : Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: _primary,
-                      borderRadius: BorderRadius.circular(3),
-                      border: Border.all(color: AppColors.border, width: 1.5),
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: _primary,
+                          borderRadius: BorderRadius.circular(3),
+                          border: Border.all(color: AppColors.border, width: 1.5),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          room.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                        ),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: busy ? null : () {
+                          editingId
+                            ..clear()
+                            ..add(room.id);
+                          editController.text = room.name;
+                          setState(() {});
+                        },
+                        icon: Icon(Icons.edit_outlined, size: 20, color: AppColors.primaryDark),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: busy ? null : () => _deleteRoom(room),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      room.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                    ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    onPressed: busy ? null : () {
-                      editingId
-                        ..clear()
-                        ..add(room.key);
-                      editController.text = room.value;
-                      setState(() {});
-                    },
-                    icon: Icon(Icons.edit_outlined, size: 20, color: AppColors.primaryDark),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    onPressed: busy ? null : () => _deleteRoom(room),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
+                  const Divider(height: 1, color: AppColors.borderLight),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(Icons.groups_rounded, size: 15, color: AppColors.textSecondary),
+                      const SizedBox(width: 6),
+                      Text('عدد الأماكن',
+                        style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                      const Spacer(),
+                      _placesStepperButton(
+                        icon: Icons.remove_rounded,
+                        color: AppColors.background,
+                        iconColor: AppColors.error,
+                        onTap: busy || room.places <= 1 ? null : () => _setPlaces(room, -1),
+                      ),
+                      const SizedBox(width: 8),
+                      Text('${room.places}',
+                        style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                      const SizedBox(width: 8),
+                      _placesStepperButton(
+                        icon: Icons.add_rounded,
+                        color: AppColors.primary,
+                        iconColor: AppColors.textPrimary,
+                        onTap: busy || room.places >= 20 ? null : () => _setPlaces(room, 1),
+                      ),
+                    ],
                   ),
                 ],
               ),
+      ),
+    );
+  }
+
+  Widget _placesStepperButton({
+    required IconData icon,
+    required Color color,
+    required Color iconColor,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 26, height: 26,
+        decoration: AppUI.button(color: color, radius: 7),
+        child: Icon(icon, size: 15, color: iconColor),
       ),
     );
   }

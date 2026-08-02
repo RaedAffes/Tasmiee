@@ -18,7 +18,9 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await Future.delayed(const Duration(milliseconds: 500));
-  ClassroomController.instance.start();
+  AuthService().authStateChanges.listen((user) {
+    if (user != null) ClassroomController.instance.start();
+  });
   runApp(const TasmieeApp());
 }
 

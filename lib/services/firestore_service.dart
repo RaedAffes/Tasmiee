@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/schedule_model.dart';
+import '../models/classroom_model.dart';
 
 final Map<String, String> _userNamesCache = {};
 
@@ -198,43 +199,52 @@ class FirestoreService {
             .toList());
   }
 
-  /// Live classrooms with document IDs (for rename/delete cascades).
-  Stream<List<MapEntry<String, String>>> listenClassroomsWithIds() {
+  /// Live classrooms with document IDs, names and place counts.
+  Stream<List<ClassroomInfo>> listenClassroomsWithIds() {
     return _classroomsRef.orderBy('createdAt').snapshots().map((snap) =>
         snap.docs
             .map((d) {
               final data = d.data() as Map<String, dynamic>;
-              return MapEntry(d.id, (data['name'] as String? ?? '').trim());
+              return ClassroomInfo(
+                id: d.id,
+                name: (data['name'] as String? ?? '').trim(),
+                places: (data['places'] as int?) ?? 1,
+              );
             })
-            .where((e) => e.value.isNotEmpty)
+            .where((c) => c.name.isNotEmpty)
             .toList());
   }
 
-  /// Classroom names with their document IDs.
-  Future<List<MapEntry<String, String>>> getClassroomsWithIds() async {
+  /// Classrooms with their document IDs and place counts.
+  Future<List<ClassroomInfo>> getClassroomsWithIds() async {
     final snap = await _classroomsRef.orderBy('createdAt').get();
     return snap.docs
         .map((d) {
           final data = d.data() as Map<String, dynamic>;
-          return MapEntry(d.id, (data['name'] as String? ?? '').trim());
+          return ClassroomInfo(
+            id: d.id,
+            name: (data['name'] as String? ?? '').trim(),
+            places: (data['places'] as int?) ?? 1,
+          );
         })
-        .where((e) => e.value.isNotEmpty)
+        .where((c) => c.name.isNotEmpty)
         .toList();
   }
 
   /// Classroom names only. Callers append 'أونلاين' so it always persists.
   Future<List<String>> getClassrooms() async {
     final rooms = await getClassroomsWithIds();
-    return rooms.map((e) => e.value).toList();
+    return rooms.map((r) => r.name).toList();
   }
 
   /// Returns the new classroom's document ID, or an empty string when the
   /// name is invalid.
-  Future<String> addClassroom(String name) async {
+  Future<String> addClassroom(String name, {int places = 1}) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty || trimmed == 'أونلاين') return '';
     final ref = await _classroomsRef.add({
       'name': trimmed,
+      'places': places < 1 ? 1 : places,
       'createdAt': FieldValue.serverTimestamp(),
     });
     return ref.id;
@@ -255,6 +265,12 @@ class FirestoreService {
       await batch.commit();
     }
     await _classroomsRef.doc(id).update({'name': trimmed});
+  }
+
+  /// Updates how many pairs can book at the same time in this classroom.
+  /// Existing confirmed bookings are never touched.
+  Future<void> setClassroomPlaces(String id, int places) async {
+    await _classroomsRef.doc(id).update({'places': places < 1 ? 1 : places});
   }
 
   /// Deletes the classroom plus its pending (non-confirmed) schedules and
@@ -312,10 +328,11 @@ class FirestoreService {
     final map = <String, int>{};
     for (final doc in snap.docs) {
       final data = doc.data() as Map<String, dynamic>;
-      final status = data['status'] as int;
+      final status = data['status'] as int? ?? 0;
       if (status == ScheduleStatus.blocked.index) continue;
-      final uid = data['userId'] as String;
-      final hours = _calcHours(data['startTime'] as String, data['endTime'] as String);
+      final uid = data['userId'] as String? ?? '';
+      if (uid.isEmpty) continue;
+      final hours = _calcHours(data['startTime'] as String? ?? '', data['endTime'] as String? ?? '');
       map[uid] = (map[uid] ?? 0) + hours;
     }
     return map;
@@ -325,7 +342,7 @@ class FirestoreService {
     final map = <String, int>{};
     for (final doc in snap.docs) {
       final data = doc.data() as Map<String, dynamic>;
-      final status = data['status'] as int;
+      final status = data['status'] as int? ?? 0;
       if (status == ScheduleStatus.blocked.index) continue;
       final uid = data['bookedBy'] as String?;
       if (uid != null) {

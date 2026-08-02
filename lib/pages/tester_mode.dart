@@ -125,6 +125,7 @@ class _TesterModeState extends State<TesterMode> {
                       currentUserId: _auth.currentUser!.uid,
                       userNames: _userNames,
                       classrooms: ClassroomController.instance.names,
+                      places: ClassroomController.instance.places,
                       mode: 'tester',
                       onBoxTap: _onBoxTap,
                       onDateChanged: widget.onDateChanged,
@@ -253,7 +254,7 @@ class _TesterModeState extends State<TesterMode> {
       return;
     }
 
-    if (classroom != 'أونلاين') {
+    if (!_isMulti(classroom)) {
       final myOwnSlot = _schedules.where((s) =>
         s.date.day == date.day && s.date.month == date.month &&
         s.date.year == date.year && s.startTime == time &&
@@ -278,8 +279,11 @@ class _TesterModeState extends State<TesterMode> {
       s.userId != uid
     ).toList();
 
+    final cap = _placesOf(classroom);
+    final confirmed = _confirmedCount(date, time, classroom);
+
     if (available.isEmpty) {
-      if (classroom == 'أونلاين') {
+      if (_isMulti(classroom)) {
         final myOwnAvailable = _schedules.where((s) =>
           s.date.day == date.day && s.date.month == date.month &&
           s.date.year == date.year && s.startTime == time &&
@@ -291,16 +295,42 @@ class _TesterModeState extends State<TesterMode> {
           return;
         }
       }
-      _confirmPostSlot(date, time, classroom);
+      if (confirmed >= cap) {
+        PremiumSnackbar.show(context, 'لا توجد أماكن متاحة في هذه القاعة', isError: true);
+        return;
+      }
+      _confirmPostSlot(date, time, classroom, confirmed);
+      return;
+    }
+
+    if (confirmed >= cap) {
+      PremiumSnackbar.show(context, 'لا توجد أماكن متاحة في هذه القاعة', isError: true);
       return;
     }
 
     debugPrint('[picker] classroom=$classroom available=${available.map((s) => '${s.id}/${s.userId}').join('|')}');
-    if (classroom == 'أونلاين' && available.length > 1) {
+    if (_isMulti(classroom) && available.length > 1) {
       _showPresenterPicker(available);
     } else {
       _confirmBooking(available.first);
     }
+  }
+
+  int _placesOf(String classroom) {
+    if (classroom == 'أونلاين') return 1 << 30;
+    return ClassroomController.instance.places[classroom] ?? 1;
+  }
+
+  bool _isMulti(String classroom) {
+    return classroom == 'أونلاين' || (ClassroomController.instance.places[classroom] ?? 1) > 1;
+  }
+
+  int _confirmedCount(DateTime date, String time, String classroom) {
+    return _schedules.where((s) =>
+      s.date.day == date.day && s.date.month == date.month &&
+      s.date.year == date.year && s.startTime == time &&
+      s.classroom == classroom && s.bookedBy != null
+    ).length;
   }
 
   void _showPresenterPicker(List<ScheduleModel> presenters) {
@@ -367,12 +397,18 @@ class _TesterModeState extends State<TesterMode> {
     );
   }
 
-  void _confirmPostSlot(DateTime date, String time, String classroom) {
+  void _confirmPostSlot(DateTime date, String time, String classroom, int confirmed) {
     final endTime = '${int.parse(time.split(':')[0]) + 1}:${time.split(':')[1]}';
+    var message = 'القاعة: $classroom\nالوقت: $time - $endTime';
+    if (classroom != 'أونلاين') {
+      final cap = ClassroomController.instance.places[classroom] ?? 1;
+      final left = cap - confirmed;
+      if (cap > 1 && left >= 1) message += '\nالأماكن المتبقية: $left';
+    }
     PremiumDialog.show(
       context,
       title: 'تأكيد إضافة موعد',
-      message: 'القاعة: $classroom\nالوقت: $time - $endTime',
+      message: message,
       confirmLabel: 'تأكيد',
       cancelLabel: 'تراجع',
       onConfirm: () {

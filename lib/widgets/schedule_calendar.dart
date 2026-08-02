@@ -16,6 +16,7 @@ class ScheduleCalendar extends StatefulWidget {
   final String mode;
   final ValueChanged<DateTime>? onDateChanged;
   final List<String> classrooms;
+  final Map<String, int> places;
 
   const ScheduleCalendar({
     super.key,
@@ -28,6 +29,7 @@ class ScheduleCalendar extends StatefulWidget {
     required this.mode,
     this.onDateChanged,
     this.classrooms = const ['قاعة 1', 'قاعة 2', 'قاعة 3', 'أونلاين'],
+    this.places = const {},
   });
 
   @override
@@ -410,6 +412,10 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
     final uid = widget.currentUserId;
     final isPresenter = widget.mode == 'presenter';
 
+    // أونلاين and any classroom with more than one place behave like أونلاين:
+    // multiple candidates can coexist and a picker is shown to choose one.
+    final multi = classroom == 'أونلاين' || (widget.places[classroom] ?? 1) > 1;
+
     final mySchedule = schedules.where((s) => s.userId == uid).toList();
     final otherSchedules = schedules.where((s) => s.userId != uid).toList();
     final availableOthers = otherSchedules.where((s) => s.status == ScheduleStatus.available).toList();
@@ -432,19 +438,25 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
     if (isPresenter) {
       final confirmedInBox = schedules.where((s) => s.bookedBy != null).toList();
       final myConfirmed = confirmedInBox.where((s) => s.userId == uid || s.bookedBy == uid).toList();
-      final relevantConfirmed = classroom == 'أونلاين'
-          ? (myConfirmed.isNotEmpty ? myConfirmed.first : null)
-          : (confirmedInBox.isEmpty
-              ? null
-              : confirmedInBox.firstWhere(
-                  (s) => s.userId == uid || s.bookedBy == uid,
-                  orElse: () => confirmedInBox.first,
-                ));
-      if (relevantConfirmed != null) {
-        final s = relevantConfirmed;
+      final cap = multi ? (widget.places[classroom] ?? 1) : 1;
+      final full = confirmedInBox.isNotEmpty && confirmedInBox.length >= cap;
+      if (myConfirmed.isNotEmpty) {
+        final s = myConfirmed.first;
         bgColor = AppColors.confirmedGreen;
         borderColor = AppColors.border;
         icon = Icons.person_rounded;
+        iconColor = AppColors.onSuccess;
+        final presenterName = _nameOf(s.userId);
+        final testerName = _nameOf(s.bookedBy);
+        subtitleText = '$presenterName / $testerName محجوزة';
+        subtitleColor = AppColors.onSuccess;
+        footerText = 'موكد';
+        interactive = false;
+      } else if (full) {
+        final s = confirmedInBox.first;
+        bgColor = AppColors.confirmedGreen;
+        borderColor = AppColors.border;
+        icon = Icons.lock_rounded;
         iconColor = AppColors.onSuccess;
         final presenterName = _nameOf(s.userId);
         final testerName = _nameOf(s.bookedBy);
@@ -460,7 +472,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         subtitleText = 'أنت حجزت هذا الوقت';
         subtitleColor = AppColors.onPrimary;
       } else if (otherSchedules.isNotEmpty) {
-        if (classroom != 'أونلاين') {
+        if (!multi) {
           if (availableOthers.isNotEmpty) {
             final s = availableOthers.first;
             bgColor = AppColors.primary;
@@ -481,7 +493,18 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
             interactive = false;
           }
         } else {
-          if (availableOthers.isNotEmpty) {
+          if (confirmedInBox.isNotEmpty) {
+            final s = confirmedInBox.first;
+            final presenterName = _nameOf(s.userId);
+            final testerName = _nameOf(s.bookedBy);
+            bgColor = AppColors.background;
+            borderColor = AppColors.border;
+            icon = Icons.people_rounded;
+            iconColor = AppColors.textSecondary;
+            subtitleText = '$presenterName / $testerName محجوزة';
+            subtitleColor = AppColors.textSecondary;
+            footerText = 'متاح';
+          } else if (availableOthers.isNotEmpty) {
             bgColor = AppColors.background;
             borderColor = AppColors.border;
             icon = Icons.people_rounded;
@@ -533,19 +556,30 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         iconColor = AppColors.onPrimary;
         subtitleText = 'أنت أضفت هذا الموعد';
         subtitleColor = AppColors.onPrimary;
-       } else if (bookedByOther.isNotEmpty && classroom != 'أونلاين') {
-          final s = bookedByOther.first;
-          final presenterName = _nameOf(s.userId);
-          final bookerName = _nameOf(s.bookedBy);
-          bgColor = AppColors.confirmedGreen;
-          borderColor = AppColors.border;
-          icon = Icons.lock_rounded;
-          iconColor = AppColors.onSuccess;
-          subtitleText = '$presenterName / $bookerName محجوزة';
-          subtitleColor = AppColors.onSuccess;
-          footerText = 'موكد';
-          interactive = false;
-       } else {
+        } else if (bookedByOther.isNotEmpty && !multi) {
+           final s = bookedByOther.first;
+           final presenterName = _nameOf(s.userId);
+           final bookerName = _nameOf(s.bookedBy);
+           bgColor = AppColors.confirmedGreen;
+           borderColor = AppColors.border;
+           icon = Icons.lock_rounded;
+           iconColor = AppColors.onSuccess;
+           subtitleText = '$presenterName / $bookerName محجوزة';
+           subtitleColor = AppColors.onSuccess;
+           footerText = 'موكد';
+           interactive = false;
+        } else if (bookedByOther.isNotEmpty) {
+           final s = bookedByOther.first;
+           final presenterName = _nameOf(s.userId);
+           final bookerName = _nameOf(s.bookedBy);
+           bgColor = AppColors.background;
+           borderColor = AppColors.border;
+           icon = Icons.people_rounded;
+           iconColor = AppColors.textSecondary;
+           subtitleText = '$presenterName / $bookerName محجوزة';
+           subtitleColor = AppColors.textSecondary;
+           footerText = 'متاح';
+        } else {
           bgColor = AppColors.background;
           borderColor = AppColors.border;
           icon = Icons.add_circle_outline_rounded;

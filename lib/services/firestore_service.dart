@@ -183,6 +183,109 @@ class FirestoreService {
     });
   }
 
+  // ── Classrooms ────────────────────────────────────────────────
+
+  CollectionReference get _classroomsRef => _db.collection('classrooms');
+
+  /// Live classroom names. Emits an empty list when every room is deleted.
+  /// Callers append 'أونلاين' so it always persists.
+  Stream<List<String>> listenClassrooms() {
+    return _classroomsRef.orderBy('createdAt').snapshots().map((snap) =>
+        snap.docs
+            .map((d) => (d.data() as Map<String, dynamic>)['name'] as String? ?? '')
+            .map((n) => n.trim())
+            .where((n) => n.isNotEmpty)
+            .toList());
+  }
+
+  /// Live classrooms with document IDs (for rename/delete cascades).
+  Stream<List<MapEntry<String, String>>> listenClassroomsWithIds() {
+    return _classroomsRef.orderBy('createdAt').snapshots().map((snap) =>
+        snap.docs
+            .map((d) {
+              final data = d.data() as Map<String, dynamic>;
+              return MapEntry(d.id, (data['name'] as String? ?? '').trim());
+            })
+            .where((e) => e.value.isNotEmpty)
+            .toList());
+  }
+
+  /// Classroom names with their document IDs.
+  Future<List<MapEntry<String, String>>> getClassroomsWithIds() async {
+    final snap = await _classroomsRef.orderBy('createdAt').get();
+    return snap.docs
+        .map((d) {
+          final data = d.data() as Map<String, dynamic>;
+          return MapEntry(d.id, (data['name'] as String? ?? '').trim());
+        })
+        .where((e) => e.value.isNotEmpty)
+        .toList();
+  }
+
+  /// Classroom names only. Callers append 'أونلاين' so it always persists.
+  Future<List<String>> getClassrooms() async {
+    final rooms = await getClassroomsWithIds();
+    return rooms.map((e) => e.value).toList();
+  }
+
+  /// Returns the new classroom's document ID, or an empty string when the
+  /// name is invalid.
+  Future<String> addClassroom(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed == 'أونلاين') return '';
+    final ref = await _classroomsRef.add({
+      'name': trimmed,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return ref.id;
+  }
+
+  /// Renames the room and every schedule carrying the old name, so the new
+  /// name appears everywhere (calendar, achievements, rankings, history).
+  Future<void> renameClassroom(String id, String oldName, String newName) async {
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty || trimmed == 'أونلاين') return;
+    if (oldName == trimmed) return;
+    final snap = await schedules.where('classroom', isEqualTo: oldName).get();
+    if (snap.docs.isNotEmpty) {
+      final batch = _db.batch();
+      for (final doc in snap.docs) {
+        batch.update(doc.reference, {'classroom': trimmed});
+      }
+      await batch.commit();
+    }
+    await _classroomsRef.doc(id).update({'name': trimmed});
+  }
+
+  /// Deletes the classroom plus its pending (non-confirmed) schedules and
+  /// their bookings. Confirmed/accepted meetings are kept and stay stored
+  /// under the old classroom name, so history, achievements and rankings
+  /// are preserved.
+  Future<void> deleteClassroom(String id, String name) async {
+    final snap = await schedules.where('classroom', isEqualTo: name).get();
+    final toDelete = snap.docs.where((d) {
+      final status = (d.data() as Map<String, dynamic>)['status'] as int? ?? 0;
+      return status != ScheduleStatus.confirmed.index;
+    }).toList();
+
+    final batch = _db.batch();
+    final scheduleIds = <String>[];
+    for (final doc in toDelete) {
+      batch.delete(doc.reference);
+      scheduleIds.add(doc.id);
+    }
+    for (final scheduleId in scheduleIds) {
+      final bookingsSnap = await _bookings.where('scheduleId', isEqualTo: scheduleId).get();
+      for (final bdoc in bookingsSnap.docs) {
+        batch.delete(bdoc.reference);
+      }
+    }
+    if (scheduleIds.isNotEmpty) {
+      await batch.commit();
+    }
+    await _classroomsRef.doc(id).delete();
+  }
+
   // ── Ranking ────────────────────────────────────────────────────
 
   Stream<List<ScheduleModel>> listenConfirmedSchedules(String competitionId) {

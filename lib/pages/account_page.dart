@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../services/competition_service.dart';
+import '../services/classroom_controller.dart';
 import '../models/competition_model.dart';
 import '../models/schedule_model.dart';
 import '../theme/app_colors.dart';
@@ -279,6 +280,15 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
             title: 'حجز الأوقات',
             subtitle: 'حجب أوقات محددة في التقويم',
             onTap: () => _showBlockSlotDialog(context, setState),
+          ),
+          const SizedBox(height: 14),
+          _buildSettingTile(
+            icon: Icons.meeting_room_outlined,
+            iconBg: AppColors.primarySoft,
+            iconColor: AppColors.primaryDark,
+            title: 'إدارة القاعات',
+            subtitle: 'إضافة وتعديل أسماء القاعات في التقويم',
+            onTap: () => _showClassroomsDialog(context, setState),
           ),
           const SizedBox(height: 14),
         ],
@@ -1083,6 +1093,14 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
     return updated;
   }
 
+  void _showClassroomsDialog(BuildContext ctx, Function setDlgState) {
+    ClassroomController.instance.start();
+    showDialog(
+      context: context,
+      builder: (_) => const _ClassroomsDialog(),
+    );
+  }
+
   void _showBlockSlotDialog(BuildContext ctx, Function setDlgState) {
     final firestore = FirestoreService();
     DateTime selectedDate = DateTime.now();
@@ -1091,7 +1109,7 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
     var saving = false;
     var hasLoaded = false;
 
-    final classrooms = ['قاعة 1', 'قاعة 2', 'قاعة 3', 'أونلاين'];
+    var classrooms = <String>['قاعة 1', 'قاعة 2', 'قاعة 3', 'أونلاين'];
     final hours = ['04:00','05:00','06:00','07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00','23:00'];
 
     String timeToRange(String time) {
@@ -1102,6 +1120,15 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
 
     String formatDate(DateTime d) {
       return '${d.day} ${monthsAr[d.month - 1]} ${d.year}';
+    }
+
+    Future<void> loadClassrooms() async {
+      try {
+        final rooms = await firestore.getClassrooms();
+        classrooms = [...rooms, 'أونلاين'];
+      } catch (e) {
+        debugPrint('فشل تحميل القاعات: $e');
+      }
     }
 
     Future<void> loadExistingBlockedSlots() async {
@@ -1142,7 +1169,7 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
         builder: (ctx, setDlgState) {
           if (!hasLoaded) {
             hasLoaded = true;
-            loadExistingBlockedSlots().then((_) {
+            Future.wait([loadExistingBlockedSlots(), loadClassrooms()]).then((_) {
               if (ctx.mounted) setDlgState(() {});
             });
           }
@@ -1384,4 +1411,307 @@ class _AccountPageState extends State<AccountPage> with SingleTickerProviderStat
     );
   }
 
+}
+
+class _ClassroomsDialog extends StatefulWidget {
+  const _ClassroomsDialog();
+
+  @override
+  State<_ClassroomsDialog> createState() => _ClassroomsDialogState();
+}
+
+class _ClassroomsDialogState extends State<_ClassroomsDialog> {
+  final controller = ClassroomController.instance;
+  final addController = TextEditingController();
+  final editController = TextEditingController();
+  final editingId = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    controller.addListener(_onChanged);
+  }
+
+  @override
+  void dispose() {
+    controller.removeListener(_onChanged);
+    addController.dispose();
+    editController.dispose();
+    super.dispose();
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  InputDecoration _fieldDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.cairo(fontSize: 14, color: AppColors.textSecondary),
+      filled: true,
+      fillColor: AppColors.background,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: _primary, width: 2),
+      ),
+    );
+  }
+
+  Future<void> _addRoom() async {
+    final name = addController.text.trim();
+    if (name.isEmpty) {
+      PremiumSnackbar.show(context, 'أدخل اسم القاعة أولاً', isError: true);
+      return;
+    }
+    if (name == 'أونلاين' || controller.rooms.any((r) => r.value == name)) {
+      PremiumSnackbar.show(context, 'هذه القاعة موجودة بالفعل', isError: true);
+      return;
+    }
+    try {
+      await controller.add(name);
+      addController.clear();
+    } catch (e) {
+      if (mounted) {
+        PremiumSnackbar.show(context, 'فشل الإضافة: $e', isError: true);
+      }
+    }
+  }
+
+  Future<void> _saveRename(String id) async {
+    final name = editController.text.trim();
+    if (name.isEmpty) return;
+    if (name == 'أونلاين' || controller.rooms.any((r) => r.key != id && r.value == name)) {
+      PremiumSnackbar.show(context, 'هذه القاعة موجودة بالفعل', isError: true);
+      return;
+    }
+    final oldName = controller.rooms.firstWhere((r) => r.key == id, orElse: () => MapEntry(id, '')).value;
+    if (oldName == name) {
+      editingId.clear();
+      editController.clear();
+      setState(() {});
+      return;
+    }
+    try {
+      await controller.rename(id, name);
+      editingId.clear();
+      editController.clear();
+    } catch (e) {
+      if (mounted) {
+        PremiumSnackbar.show(context, 'فشل التعديل: $e', isError: true);
+      }
+    }
+  }
+
+  Future<void> _deleteRoom(MapEntry<String, String> room) async {
+    final confirmed = await PremiumDialog.show(
+      context,
+      title: 'حذف القاعة',
+      message: 'هل أنت متأكد؟ سيتم حذف الأوقات المحجوزة (غير المؤكدة) في «${room.value}» فقط، بينما تبقى المواعيد المؤكدة محفوظة باسم هذه القاعة حتى بعد حذفها.',
+      confirmLabel: 'حذف',
+      cancelLabel: 'إلغاء',
+      confirmColor: AppColors.error,
+    );
+    if (confirmed != true) return;
+    try {
+      await controller.delete(room.key, room.value);
+      editingId.remove(room.key);
+    } catch (e) {
+      if (mounted) {
+        PremiumSnackbar.show(context, 'فشل الحذف: $e', isError: true);
+      }
+    }
+  }
+
+  Widget _buildRoomRow(MapEntry<String, String> room) {
+    final isEditing = editingId.contains(room.key);
+    final busy = controller.writing;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+        decoration: AppUI.card(radius: 10),
+        child: isEditing
+            ? Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: editController,
+                      autofocus: true,
+                      textAlign: TextAlign.right,
+                      decoration: _fieldDecoration('اسم القاعة'),
+                      onSubmitted: (_) => _saveRename(room.key),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  GestureDetector(
+                    onTap: busy ? null : () => _saveRename(room.key),
+                    child: Container(
+                      width: 36, height: 36,
+                      decoration: AppUI.button(color: AppColors.primary, radius: 8),
+                      child: const Icon(Icons.check_rounded, size: 20, color: AppColors.textPrimary),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  GestureDetector(
+                    onTap: () {
+                      editingId.clear();
+                      editController.clear();
+                      setState(() {});
+                    },
+                    child: Container(
+                      width: 36, height: 36,
+                      decoration: AppUI.button(color: AppColors.background, radius: 8),
+                      child: const Icon(Icons.close_rounded, size: 19, color: AppColors.error),
+                    ),
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: _primary,
+                      borderRadius: BorderRadius.circular(3),
+                      border: Border.all(color: AppColors.border, width: 1.5),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      room.value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: busy ? null : () {
+                      editingId
+                        ..clear()
+                        ..add(room.key);
+                      editController.text = room.value;
+                      setState(() {});
+                    },
+                    icon: Icon(Icons.edit_outlined, size: 20, color: AppColors.primaryDark),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: busy ? null : () => _deleteRoom(room),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.error),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rooms = controller.rooms;
+    final busy = controller.writing;
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppUI.cardRadius),
+        side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+      ),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: AppUI.chip(color: AppColors.primarySoft, radius: 10),
+                  child: Icon(Icons.meeting_room_outlined, size: 18, color: AppColors.primaryDark),
+                ),
+                const SizedBox(width: 10),
+                Text('إدارة القاعات', style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Icon(Icons.close_outlined, size: 22, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: addController,
+                    textAlign: TextAlign.right,
+                    decoration: _fieldDecoration('اسم القاعة الجديدة'),
+                    onSubmitted: (_) => _addRoom(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ElevatedButton(
+                  onPressed: busy ? null : _addRoom,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primary,
+                    foregroundColor: AppColors.textPrimary,
+                    elevation: 0,
+                    side: const BorderSide(color: AppColors.border, width: AppUI.borderWidth),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Text('إضافة', style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.borderLight),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              constraints: const BoxConstraints(maxHeight: 300),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final room in rooms) _buildRoomRow(room),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      decoration: AppUI.card(radius: 10, color: AppColors.primarySoft),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.lock_outline, size: 16, color: AppColors.primaryDark),
+                          const SizedBox(width: 10),
+                          Text('أونلاين',
+                            style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                          const Spacer(),
+                          Text('دائمة لا يمكن تعديلها',
+                            style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+      ),
+    );
+  }
 }

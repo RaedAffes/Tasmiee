@@ -15,6 +15,7 @@ class ScheduleCalendar extends StatefulWidget {
   final void Function(DateTime date, String time, String classroom)? onBoxTap;
   final String mode;
   final ValueChanged<DateTime>? onDateChanged;
+  final List<String> classrooms;
 
   const ScheduleCalendar({
     super.key,
@@ -26,6 +27,7 @@ class ScheduleCalendar extends StatefulWidget {
     this.onBoxTap,
     required this.mode,
     this.onDateChanged,
+    this.classrooms = const ['قاعة 1', 'قاعة 2', 'قاعة 3', 'أونلاين'],
   });
 
   @override
@@ -39,7 +41,6 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
   int _selectedPage = 0;
 
   static const dayNames = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
-  static const classrooms = ['قاعة 1', 'قاعة 2', 'قاعة 3', 'أونلاين'];
   static const hours = [
     '04:00', '05:00', '06:00', '07:00', '08:00', '09:00',
     '10:00', '11:00', '12:00', '13:00', '14:00', '15:00',
@@ -239,7 +240,13 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
 
   // ── Time Grid ─────────────────────────────────────────────
 
+  /// When more than 3 real classrooms exist (excluding أونلاين), the grid
+  /// becomes horizontally swipeable with fixed-width columns instead of
+  /// shrinking the tiles.
+  bool get _needsHorizontalScroll => widget.classrooms.length > 4;
+
   Widget _buildTimeGrid() {
+    final scrollable = _needsHorizontalScroll;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
       decoration: AppUI.card(radius: 14),
@@ -247,7 +254,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         borderRadius: BorderRadius.circular(12),
         child: Column(
           children: [
-            _buildColumnHeaders(),
+            if (!scrollable) _buildColumnHeaders(),
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
@@ -261,11 +268,13 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
                   return _DayPageTransition(
                     controller: _pageController,
                     page: index,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.only(top: 4, bottom: 4),
-                      itemCount: hours.length,
-                      itemBuilder: (context, i) => _buildTimeRow(date, hours[i], i),
-                    ),
+                    child: scrollable
+                        ? _buildScrollableDay(date)
+                        : ListView.builder(
+                            padding: const EdgeInsets.only(top: 4, bottom: 4),
+                            itemCount: hours.length,
+                            itemBuilder: (context, i) => _buildTimeRow(date, hours[i], i),
+                          ),
                   );
                 },
               ),
@@ -276,7 +285,28 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
     );
   }
 
-  Widget _buildColumnHeaders() {
+  /// One day's table as a horizontally scrollable grid. The header row and
+  /// the columns live in the same scroll view, so each column name always
+  /// stays exactly above its column while swiping.
+  Widget _buildScrollableDay(DateTime date) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.vertical,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildColumnHeaders(fixedWidth: true),
+            for (var i = 0; i < hours.length; i++)
+              _buildTimeRow(date, hours[i], i, fixedWidth: true),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildColumnHeaders({bool fixedWidth = false}) {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
       decoration: BoxDecoration(
@@ -285,31 +315,59 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
       child: Row(
         children: [
           const SizedBox(width: 47),
-          Expanded(
-            child: Row(
-              children: List.generate(4, (i) {
-                return Expanded(
+          if (fixedWidth)
+            Row(
+              children: List.generate(widget.classrooms.length, (i) {
+                return SizedBox(
+                  width: 160,
                   child: Padding(
-                    padding: EdgeInsets.only(left: i < 3 ? 6 : 0),
+                    padding: EdgeInsets.only(left: i < widget.classrooms.length - 1 ? 6 : 0),
                     child: Center(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(classrooms[i],
+                        child: Text(widget.classrooms[i],
                           style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                       ),
                     ),
                   ),
                 );
               }),
+            )
+          else
+            Expanded(
+              child: Row(
+                children: List.generate(widget.classrooms.length, (i) {
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(left: i < widget.classrooms.length - 1 ? 6 : 0),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(widget.classrooms[i],
+                            style: GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildTimeRow(DateTime date, String time, int rowIndex) {
+  Widget _buildTimeRow(DateTime date, String time, int rowIndex, {bool fixedWidth = false}) {
     final isEvenRow = rowIndex % 2 == 0;
+    final cells = Row(
+      children: List.generate(widget.classrooms.length, (i) {
+        final tile = Padding(
+          padding: EdgeInsets.only(left: i < widget.classrooms.length - 1 ? 6 : 0),
+          child: _buildRoomTile(date, time, widget.classrooms[i]),
+        );
+        return fixedWidth ? SizedBox(width: 160, child: tile) : Expanded(child: tile);
+      }),
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
       decoration: BoxDecoration(
@@ -333,18 +391,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
             ),
           ),
           const SizedBox(width: 3),
-          Expanded(
-            child: Row(
-              children: List.generate(4, (i) {
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(left: i < 3 ? 6 : 0),
-                    child: _buildRoomTile(date, time, classrooms[i]),
-                  ),
-                );
-              }),
-            ),
-          ),
+          if (fixedWidth) cells else Expanded(child: cells),
         ],
       ),
     );
@@ -414,14 +461,25 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         subtitleColor = AppColors.onPrimary;
       } else if (otherSchedules.isNotEmpty) {
         if (classroom != 'أونلاين') {
-          final s = otherSchedules.first;
-          bgColor = AppColors.primary;
-          borderColor = AppColors.border;
-          icon = Icons.lock_rounded;
-          iconColor = AppColors.onPrimary;
-          subtitleText = _nameOf(s.userId);
-          subtitleColor = AppColors.onPrimary;
-          interactive = false;
+          if (availableOthers.isNotEmpty) {
+            final s = availableOthers.first;
+            bgColor = AppColors.primary;
+            borderColor = AppColors.border;
+            icon = Icons.add_circle_outline_rounded;
+            iconColor = AppColors.onPrimary;
+            subtitleText = _nameOf(s.userId);
+            subtitleColor = AppColors.onPrimary;
+            footerText = 'قبول';
+          } else {
+            final s = otherSchedules.first;
+            bgColor = AppColors.primary;
+            borderColor = AppColors.border;
+            icon = Icons.lock_rounded;
+            iconColor = AppColors.onPrimary;
+            subtitleText = _nameOf(s.userId);
+            subtitleColor = AppColors.onPrimary;
+            interactive = false;
+          }
         } else {
           if (availableOthers.isNotEmpty) {
             bgColor = AppColors.background;
@@ -473,7 +531,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         borderColor = AppColors.border;
         icon = Icons.check_circle_rounded;
         iconColor = AppColors.onPrimary;
-        subtitleText = 'أنت حجزت هذا الوقت';
+        subtitleText = 'أنت أضفت هذا الموعد';
         subtitleColor = AppColors.onPrimary;
        } else if (bookedByOther.isNotEmpty && classroom != 'أونلاين') {
           final s = bookedByOther.first;
@@ -490,12 +548,12 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
        } else {
           bgColor = AppColors.background;
           borderColor = AppColors.border;
-          icon = Icons.block_rounded;
-          iconColor = AppColors.textDisabled;
+          icon = Icons.add_circle_outline_rounded;
+          iconColor = AppColors.textSecondary;
            subtitleText = null;
            subtitleColor = AppColors.textDisabled;
-           footerText = 'لا يوجد';
-           interactive = false;
+           footerText = 'إضافة موعد';
+           interactive = true;
         }
      }
 

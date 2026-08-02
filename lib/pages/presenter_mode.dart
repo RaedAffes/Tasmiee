@@ -6,6 +6,7 @@ import '../theme/app_ui.dart';
 import '../models/competition_model.dart';
 import '../models/schedule_model.dart';
 import '../services/firestore_service.dart';
+import '../services/classroom_controller.dart';
 import '../widgets/schedule_calendar.dart';
 import '../widgets/premium_widgets.dart';
 import '../widgets/paper_calendar.dart';
@@ -37,6 +38,23 @@ class _PresenterModeState extends State<PresenterMode> {
   bool _schedulesFallbackUsed = false;
 
   bool get _canSchedule => widget.activeComp?.isActive == true;
+
+  @override
+  void initState() {
+    super.initState();
+    ClassroomController.instance.start();
+    ClassroomController.instance.addListener(_onClassroomsChanged);
+  }
+
+  void _onClassroomsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    ClassroomController.instance.removeListener(_onClassroomsChanged);
+    super.dispose();
+  }
 
   Future<void> _loadUserNames() async {
     final uids = <String>{};
@@ -106,6 +124,7 @@ class _PresenterModeState extends State<PresenterMode> {
                       schedules: _schedules,
                       currentUserId: _auth.currentUser!.uid,
                       userNames: _userNames,
+                      classrooms: ClassroomController.instance.names,
                       mode: 'presenter',
                       onBoxTap: _onBoxTap,
                       onDateChanged: widget.onDateChanged,
@@ -239,6 +258,22 @@ class _PresenterModeState extends State<PresenterMode> {
       return;
     }
 
+    final othersAvailable = _schedules.where((s) =>
+      s.date.day == date.day && s.date.month == date.month &&
+      s.date.year == date.year && s.startTime == time &&
+      s.classroom == classroom && s.userId != uid &&
+      s.status == ScheduleStatus.available
+    ).toList();
+
+    if (othersAvailable.isNotEmpty) {
+      if (classroom == 'أونلاين' && othersAvailable.length > 1) {
+        _showTesterPicker(othersAvailable);
+      } else {
+        _confirmAccept(othersAvailable.first);
+      }
+      return;
+    }
+
     if (classroom != 'أونلاين') {
       final others = _schedules.where((s) =>
         s.date.day == date.day && s.date.month == date.month &&
@@ -252,14 +287,69 @@ class _PresenterModeState extends State<PresenterMode> {
     }
 
     final now = DateTime.now();
-    _service.addSchedule(ScheduleModel(
-      id: '', userId: uid,
-      date: date, startTime: time,
-      endTime: '${int.parse(time.split(':')[0]) + 1}:${time.split(':')[1]}',
-      classroom: classroom, status: ScheduleStatus.available,
-      competitionId: widget.activeComp?.id,
-      createdAt: now,
-    ));
+    final endTime = '${int.parse(time.split(':')[0]) + 1}:${time.split(':')[1]}';
+    PremiumDialog.show(
+      context,
+      title: 'تأكيد الحجز',
+      message: 'القاعة: $classroom\nالوقت: $time - $endTime',
+      confirmLabel: 'تأكيد',
+      cancelLabel: 'تراجع',
+      onConfirm: () {
+        _service.addSchedule(ScheduleModel(
+          id: '', userId: uid,
+          date: date, startTime: time,
+          endTime: endTime,
+          classroom: classroom, status: ScheduleStatus.available,
+          competitionId: widget.activeComp?.id,
+          createdAt: now,
+        ));
+        PremiumSnackbar.show(context, 'تم الحجز بنجاح');
+      },
+    );
+  }
+
+  void _showTesterPicker(List<ScheduleModel> testers) {
+    PremiumBottomSheet.show(
+      context,
+      title: 'اختر المسمع',
+      items: testers.map((s) {
+        final name = _userNames[s.userId] ?? s.userId;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: PremiumButton(
+            label: name,
+            onPressed: () {
+              debugPrint('[picker] selected id=${s.id} user=${s.userId} comp=${s.competitionId} status=${s.status}');
+              Navigator.pop(context);
+              _confirmAccept(s);
+            },
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.textPrimary,
+            icon: Icons.person_rounded,
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  void _confirmAccept(ScheduleModel schedule) {
+    PremiumDialog.show(
+      context,
+      title: 'تأكيد الحجز',
+      message: '${schedule.date.day}/${schedule.date.month} - ${schedule.startTime} - ${schedule.classroom}',
+      confirmLabel: 'تأكيد',
+      onConfirm: () async {
+        debugPrint('[picker] accepting id=${schedule.id} room=${schedule.classroom} date=${schedule.date} time=${schedule.startTime}');
+        final ok = await _service.requestBooking(schedule.id, _auth.currentUser!.uid, competitionId: widget.activeComp?.id);
+        debugPrint('[picker] accept result=$ok');
+        if (!mounted) return;
+        if (ok) {
+          PremiumSnackbar.show(context, 'تم الحجز');
+        } else {
+          PremiumSnackbar.show(context, 'تعذر الحجز، هذا الموعد محجوز بالفعل', isError: true);
+        }
+      },
+    );
   }
 
   void _confirmCancel(ScheduleModel schedule) {

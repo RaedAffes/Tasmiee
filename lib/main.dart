@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'firebase_options.dart';
 import 'services/auth_service.dart';
+import 'services/classroom_controller.dart';
 import 'pages/auth/login_page.dart';
 import 'pages/scheduling_page.dart';
 import 'theme/app_colors.dart';
@@ -17,6 +18,7 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await Future.delayed(const Duration(milliseconds: 500));
+  ClassroomController.instance.start();
   runApp(const TasmieeApp());
 }
 

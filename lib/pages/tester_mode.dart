@@ -6,6 +6,7 @@ import '../theme/app_ui.dart';
 import '../models/competition_model.dart';
 import '../models/schedule_model.dart';
 import '../services/firestore_service.dart';
+import '../services/classroom_controller.dart';
 import '../widgets/schedule_calendar.dart';
 import '../widgets/premium_widgets.dart';
 import '../widgets/paper_calendar.dart';
@@ -37,6 +38,23 @@ class _TesterModeState extends State<TesterMode> {
   bool _schedulesFallbackUsed = false;
 
   bool get _canSchedule => widget.activeComp?.isActive == true;
+
+  @override
+  void initState() {
+    super.initState();
+    ClassroomController.instance.start();
+    ClassroomController.instance.addListener(_onClassroomsChanged);
+  }
+
+  void _onClassroomsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    ClassroomController.instance.removeListener(_onClassroomsChanged);
+    super.dispose();
+  }
 
   Future<void> _loadUserNames() async {
     final uids = <String>{};
@@ -106,6 +124,7 @@ class _TesterModeState extends State<TesterMode> {
                       schedules: _schedules,
                       currentUserId: _auth.currentUser!.uid,
                       userNames: _userNames,
+                      classrooms: ClassroomController.instance.names,
                       mode: 'tester',
                       onBoxTap: _onBoxTap,
                       onDateChanged: widget.onDateChanged,
@@ -242,7 +261,12 @@ class _TesterModeState extends State<TesterMode> {
       ).toList();
 
       if (myOwnSlot.isNotEmpty) {
-        PremiumSnackbar.show(context, 'لا يمكنك حجز حصة مع نفسك', isError: true);
+        final s = myOwnSlot.first;
+        if (s.status == ScheduleStatus.available) {
+          _cancelOwnSlot(s);
+        } else {
+          PremiumSnackbar.show(context, 'لا يمكنك حجز حصة مع نفسك', isError: true);
+        }
         return;
       }
     }
@@ -255,17 +279,19 @@ class _TesterModeState extends State<TesterMode> {
     ).toList();
 
     if (available.isEmpty) {
-      final myOwnAvailable = _schedules.where((s) =>
-        s.date.day == date.day && s.date.month == date.month &&
-        s.date.year == date.year && s.startTime == time &&
-        s.classroom == classroom && s.userId == uid &&
-        s.status == ScheduleStatus.available
-      ).toList().isNotEmpty;
-      if (myOwnAvailable) {
-        PremiumSnackbar.show(context, 'لا يمكنك حجز حصة مع نفسك', isError: true);
-      } else {
-        PremiumSnackbar.show(context, 'لا يوجد موعد متاح', isError: true);
+      if (classroom == 'أونلاين') {
+        final myOwnAvailable = _schedules.where((s) =>
+          s.date.day == date.day && s.date.month == date.month &&
+          s.date.year == date.year && s.startTime == time &&
+          s.classroom == classroom && s.userId == uid &&
+          s.status == ScheduleStatus.available
+        ).toList();
+        if (myOwnAvailable.isNotEmpty) {
+          _cancelOwnSlot(myOwnAvailable.first);
+          return;
+        }
       }
+      _confirmPostSlot(date, time, classroom);
       return;
     }
 
@@ -337,6 +363,46 @@ class _TesterModeState extends State<TesterMode> {
         } else {
           PremiumSnackbar.show(context, 'تعذر إلغاء الحجز', isError: true);
         }
+      },
+    );
+  }
+
+  void _confirmPostSlot(DateTime date, String time, String classroom) {
+    final endTime = '${int.parse(time.split(':')[0]) + 1}:${time.split(':')[1]}';
+    PremiumDialog.show(
+      context,
+      title: 'تأكيد إضافة موعد',
+      message: 'القاعة: $classroom\nالوقت: $time - $endTime',
+      confirmLabel: 'تأكيد',
+      cancelLabel: 'تراجع',
+      onConfirm: () {
+        _service.addSchedule(ScheduleModel(
+          id: '',
+          userId: _auth.currentUser!.uid,
+          date: date,
+          startTime: time,
+          endTime: endTime,
+          classroom: classroom,
+          status: ScheduleStatus.available,
+          competitionId: widget.activeComp?.id,
+          createdAt: DateTime.now(),
+        ));
+        PremiumSnackbar.show(context, 'تمت إضافة الموعد');
+      },
+    );
+  }
+
+  void _cancelOwnSlot(ScheduleModel schedule) {
+    PremiumDialog.show(
+      context,
+      title: 'إلغاء الموعد',
+      message: 'هل تريد إلغاء هذا الموعد الذي أضفته؟',
+      confirmLabel: 'إلغاء',
+      cancelLabel: 'تراجع',
+      confirmColor: AppColors.error,
+      onConfirm: () {
+        _service.cancelSchedule(schedule.id);
+        PremiumSnackbar.show(context, 'تم إلغاء الموعد');
       },
     );
   }

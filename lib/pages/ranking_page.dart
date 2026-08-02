@@ -657,12 +657,12 @@ class _RankingPodium extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: isTop ? 6 : 4),
       child: Column(
         children: [
+          const Spacer(),
           if (isTop)
             const Padding(
               padding: EdgeInsets.only(bottom: 4),
               child: Icon(Icons.emoji_events_rounded, size: 22, color: AppColors.gold),
             ),
-          const Spacer(),
           ...members.map((m) => _buildMemberChip(
                 m,
                 chipColor: color,
@@ -696,7 +696,7 @@ class _RankingPodium extends StatelessWidget {
                 border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
               ),
               child: Text('الأول', style: GoogleFonts.cairo(
-                fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.primaryDark)),
+                fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.gold)),
             )
           else
             Text('#$rank', style: GoogleFonts.cairo(

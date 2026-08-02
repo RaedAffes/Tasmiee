@@ -538,16 +538,17 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
             ? (s.bookedByRole ??
                 (s.role != null ? (s.role == 'عارض' ? 'مسمع' : 'عارض') : null))
             : s.role;
-        bgColor = AppColors.primary;
+        final accepted = myConfirmed.isNotEmpty;
+        bgColor = accepted ? AppColors.confirmedGreen : AppColors.primary;
         borderColor = AppColors.border;
         icon = Icons.person_rounded;
-        iconColor = AppColors.onPrimary;
+        iconColor = accepted ? AppColors.onSuccess : AppColors.onPrimary;
         subtitleText = [
           'أنت حجزت${myRole == null ? '' : ' ($myRole)'}',
           pairText(confirmedPairs),
           waitingText(available),
         ].where((t) => t.isNotEmpty).join('\n');
-        subtitleColor = AppColors.onPrimary;
+        subtitleColor = accepted ? AppColors.onSuccess : AppColors.onPrimary;
         footerText = 'متاح';
         interactive = true;
       } else if (full) {

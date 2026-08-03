@@ -11,10 +11,13 @@ import 'firestore_service.dart';
 /// successful أحزاب count was not recorded yet. The notification appears as
 /// soon as the meeting is accepted, without waiting for the meeting day.
 ///
-/// Drives the notification badge on the الإنجازات tab and the bell icon on
-/// the "إنجازاتي كعارض" label. Tapping the label ([markSeen]) dismisses the
-/// notification permanently (survives app restarts) without requiring the
-/// عارض to record the أحزاب count; recording it also clears the notification.
+/// Drives the notification badge on the الإنجازات tab. The bell stays visible
+/// as long as at least one أحزاب label is not recorded yet and only
+/// disappears once every meeting's أحزاب count is recorded.
+///
+/// Tapping a label ([markSeenFor]) only stops the red-border blink on that
+/// card; it never hides the bell. Recording the أحزاب count
+/// (successfulParties > 0) is what clears the notification.
 class PendingEvaluationsController extends ChangeNotifier {
   PendingEvaluationsController._();
 
@@ -33,12 +36,13 @@ class PendingEvaluationsController extends ChangeNotifier {
 
   List<ScheduleModel> get pending => List.unmodifiable(_pending);
 
-  /// True when there is at least one meeting whose أحزاب still need to be
-  /// recorded and the user has not dismissed the notification yet.
+  /// True when there is at least one confirmed meeting whose أحزاب count has
+  /// not been recorded yet. Independent of the seen flag: the bell stays until
+  /// every pending أحزاب label is actually recorded.
   bool get hasNew {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || _pending.isEmpty) return false;
-    return _pending.any((s) => !_seen.contains(s.id));
+    return true;
   }
 
   /// Whether the user already dismissed the notification for this specific
@@ -106,7 +110,7 @@ class PendingEvaluationsController extends ChangeNotifier {
   /// Notifies listeners whenever the visible notification state (hasNew)
   /// changes, even if the underlying list identity did not. This guarantees
   /// the badge appears as soon as a meeting is accepted and disappears the
-  /// moment the last label is dismissed.
+  /// moment the last أحزاب count is recorded.
   void _notifyIfChanged() {
     final current = hasNew;
     if (current == _lastHasNew) return;

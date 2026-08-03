@@ -555,14 +555,12 @@ class _RankingPodium extends StatelessWidget {
   Widget build(BuildContext context) {
     final sorted = sortedRankingEntries(data, existingUids);
     final grouped = <_RankGroup>[];
-    var running = 0;
     for (final entry in sorted) {
       if (grouped.isNotEmpty && grouped.last.members.first.value == entry.value) {
         grouped.last.members.add(entry);
       } else {
-        grouped.add(_RankGroup(rank: running + 1, members: [entry]));
+        grouped.add(_RankGroup(rank: grouped.length + 1, members: [entry]));
       }
-      running++;
     }
     final maxVal = sorted.isNotEmpty ? sorted.first.value : 0;
 
@@ -601,7 +599,7 @@ class _RankingPodium extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
             child: SizedBox(
-              height: 300,
+              height: 210,
               child: grouped.isNotEmpty
                   ? ListView.builder(
                       scrollDirection: Axis.horizontal,
@@ -610,15 +608,15 @@ class _RankingPodium extends StatelessWidget {
                       itemBuilder: (context, i) {
                         final group = grouped[i];
                         return SizedBox(
-                          width: group.rank == 1 ? 124 : 108,
-                          height: 280,
+                          width: group.rank == 1 ? 100 : 88,
+                          height: 195,
                           child: _buildPodiumGroup(group, maxVal),
                         );
                       },
                     )
                   : Center(
                       child: Text('بانتظار بدء التسجيل', style: GoogleFonts.cairo(
-                        fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
                     ),
             ),
           ),
@@ -647,21 +645,21 @@ class _RankingPodium extends StatelessWidget {
                 ? AppColors.onInk
                 : AppColors.onPrimaryDark;
     final isTop = rank == 1;
-    final cardWidth = isTop ? 124.0 : 108.0;
-    final chipWidth = cardWidth - 12;
-    final barCap = (190 - members.length * 26).clamp(28.0, 120.0).toDouble();
+    final cardWidth = isTop ? 100.0 : 88.0;
+    final chipWidth = cardWidth - 10;
+    final barCap = (150 - members.length * 22).clamp(20.0, 75.0).toDouble();
     final barFraction = maxVal > 0 ? members.first.value / maxVal : 0.0;
     final barHeight = (10 + barFraction * (barCap - 10)).clamp(10.0, barCap).toDouble();
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: isTop ? 6 : 4),
+      padding: EdgeInsets.symmetric(horizontal: isTop ? 5 : 3),
       child: Column(
         children: [
           const Spacer(),
           if (isTop)
             const Padding(
-              padding: EdgeInsets.only(bottom: 4),
-              child: Icon(Icons.emoji_events_rounded, size: 22, color: AppColors.gold),
+              padding: EdgeInsets.only(bottom: 3),
+              child: Icon(Icons.emoji_events_rounded, size: 16, color: AppColors.gold),
             ),
           ...members.map((m) => _buildMemberChip(
                 m,
@@ -669,39 +667,39 @@ class _RankingPodium extends StatelessWidget {
                 textColor: tileTextColor,
                 width: chipWidth,
               )),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           SizedBox(
             height: barHeight,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 600),
-              width: 44,
+              width: 36,
               decoration: BoxDecoration(
                 color: color,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
                 border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
               ),
               child: Center(
                 child: Text('${members.first.value}',
-                  style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w800, color: tileTextColor)),
+                  style: GoogleFonts.cairo(fontSize: 10, fontWeight: FontWeight.w800, color: tileTextColor)),
               ),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           if (isTop)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
                 color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(7),
                 border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
               ),
               child: Text('الأول', style: GoogleFonts.cairo(
-                fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.gold)),
+                fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.gold)),
             )
           else
             Text('#$rank', style: GoogleFonts.cairo(
-              fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
-          const SizedBox(height: 6),
+              fontSize: 9, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+          const SizedBox(height: 4),
         ],
       ),
     );
@@ -716,32 +714,35 @@ class _RankingPodium extends StatelessWidget {
     final name = userNames[m.key] ?? m.key;
     return Container(
       width: width,
-      margin: const EdgeInsets.only(bottom: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      margin: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
       decoration: BoxDecoration(
         color: chipColor,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(7),
         border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 20, height: 20,
+            width: 16, height: 16,
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: AppColors.border, width: 1.5),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: AppColors.border, width: 1.2),
             ),
             child: Center(
               child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: GoogleFonts.cairo(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                style: GoogleFonts.cairo(fontSize: 8, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
             ),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 4),
           Flexible(
-            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.cairo(fontSize: 10, fontWeight: FontWeight.w700, color: textColor)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(name, maxLines: 1,
+                style: GoogleFonts.cairo(fontSize: 9, fontWeight: FontWeight.w700, color: textColor)),
+            ),
           ),
         ],
       ),

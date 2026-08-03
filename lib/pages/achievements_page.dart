@@ -342,6 +342,8 @@ class AchievementsPageState extends State<AchievementsPage> {
             const SizedBox(height: 28),
             _buildSectionTitle('إنجازاتي كمسمع', 'نقطة عن كل حزب ناجح'),
             const SizedBox(height: 12),
+            _buildAhzabBox(testerPoints),
+            const SizedBox(height: 12),
             if (mySessions.isEmpty)
               _buildEmptyState('لا توجد جلسات مقبولة بعد')
             else
@@ -372,6 +374,31 @@ class AchievementsPageState extends State<AchievementsPage> {
           const SizedBox(width: 8),
           Text('ساعة', style: GoogleFonts.cairo(
             fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.onInk)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAhzabBox(int count) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.yellow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.menu_book_rounded, size: 20, color: AppColors.textPrimary),
+          const SizedBox(width: 10),
+          Text('$count', style: GoogleFonts.cairo(
+            fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1)),
+          const SizedBox(width: 8),
+          Text('حزب ناجح', style: GoogleFonts.cairo(
+            fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
         ],
       ),
     );

@@ -2,22 +2,26 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/schedule_model.dart';
 import 'firestore_service.dart';
 
 /// Tracks confirmed meetings where the current user is the عارض and the
-/// session has already started but the successful أحزاب count was not
-/// recorded yet.
+/// successful أحزاب count was not recorded yet. The notification appears as
+/// soon as the meeting is accepted, without waiting for the meeting day.
 ///
 /// Drives the notification badge on the الإنجازات tab and the bell icon on
-/// the "إنجازاتي كعارض" label. The badge/bell disappear as soon as the user
-/// taps the label ([markSeen]); recording the أحزاب also clears them.
+/// the "إنجازاتي كعارض" label. Tapping the label ([markSeen]) dismisses the
+/// notification permanently (survives app restarts) without requiring the
+/// عارض to record the أحزاب count; recording it also clears the notification.
 class PendingEvaluationsController extends ChangeNotifier {
   PendingEvaluationsController._();
 
   static final PendingEvaluationsController instance =
       PendingEvaluationsController._();
+
+  static const _prefsKey = 'seen_pending_evaluations';
 
   final FirestoreService _service = FirestoreService();
   StreamSubscription<List<ScheduleModel>>? _sub;
@@ -25,6 +29,7 @@ class PendingEvaluationsController extends ChangeNotifier {
   List<ScheduleModel> _pending = [];
   Set<String> _seen = {};
   String? _seenUid;
+  bool? _lastHasNew;
 
   List<ScheduleModel> get pending => List.unmodifiable(_pending);
 
@@ -36,8 +41,13 @@ class PendingEvaluationsController extends ChangeNotifier {
     return _pending.any((s) => !_seen.contains(s.id));
   }
 
-  void start() {
+  /// Whether the user already dismissed the notification for this specific
+  /// meeting (tapped its card). Each label is dismissed individually.
+  bool isSeen(String scheduleId) => _seen.contains(scheduleId);
+
+  Future<void> start() async {
     if (_sub != null) return;
+    await _loadSeen();
     _sub = _service.listenConfirmedInWindow().listen(
           (data) {
             _pending = data;
@@ -45,17 +55,33 @@ class PendingEvaluationsController extends ChangeNotifier {
           },
           onError: (_) {},
         );
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _recompute());
+    _timer = Timer.periodic(const Duration(seconds: 10), (_) => _recompute());
   }
 
-  /// Hides the notification immediately (tapped the label). The badge/bell
-  /// stay hidden until new pending meetings arrive.
-  void markSeen() {
+  /// Hides the notification for a single meeting permanently (tapped its
+  /// label). Other pending labels keep blinking until each is tapped. The
+  /// dismissal survives app restarts and no أحزاب recording is required.
+  void markSeenFor(String scheduleId) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
     _seenUid = uid;
-    _seen.addAll(_pending.map((s) => s.id));
-    notifyListeners();
+    _seen.add(scheduleId);
+    _persistSeen(uid);
+    _notifyIfChanged();
+  }
+
+  Future<void> _loadSeen() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    _seenUid = uid;
+    _seen = (prefs.getStringList('$_prefsKey|$uid') ?? []).toSet();
+    _notifyIfChanged();
+  }
+
+  Future<void> _persistSeen(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('$_prefsKey|$uid', _seen.toList());
   }
 
   void _recompute() {
@@ -63,16 +89,28 @@ class PendingEvaluationsController extends ChangeNotifier {
     if (_seenUid != uid) {
       _seenUid = uid;
       _seen = {};
+      _loadSeen();
     }
-    final now = DateTime.now();
     final filtered = _pending.where((s) {
       if (s.status != ScheduleStatus.confirmed) return false;
       if (s.presenterUid != uid) return false;
       if (s.successfulParties > 0) return false;
-      return _meetingStart(s).isBefore(now);
+      return true;
     }).toList();
-    if (_idsEqual(_pending, filtered)) return;
-    _pending = filtered;
+    if (!_idsEqual(_pending, filtered)) {
+      _pending = filtered;
+    }
+    _notifyIfChanged();
+  }
+
+  /// Notifies listeners whenever the visible notification state (hasNew)
+  /// changes, even if the underlying list identity did not. This guarantees
+  /// the badge appears as soon as a meeting is accepted and disappears the
+  /// moment the last label is dismissed.
+  void _notifyIfChanged() {
+    final current = hasNew;
+    if (current == _lastHasNew) return;
+    _lastHasNew = current;
     notifyListeners();
   }
 
@@ -80,13 +118,6 @@ class PendingEvaluationsController extends ChangeNotifier {
     if (a.length != b.length) return false;
     final ids = b.map((e) => e.id).toSet();
     return a.every((e) => ids.contains(e.id));
-  }
-
-  static DateTime _meetingStart(ScheduleModel s) {
-    final parts = s.startTime.split(':');
-    final h = int.tryParse(parts[0]) ?? 0;
-    final m = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
-    return DateTime(s.date.year, s.date.month, s.date.day, h, m);
   }
 
   @override

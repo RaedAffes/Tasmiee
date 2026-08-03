@@ -22,21 +22,21 @@ class DefaultFirebaseOptions {
   // TODO: Run `flutterfire configure` to replace these placeholder values
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyDQM59E9mY1Vl3K2JlT8HRYig1On4Ep8Ds',
-    appId: '1:468956730339:web:51c3cc05fa0aa7c8ebc6d6',
-    messagingSenderId: '468956730339',
-    projectId: 'tasmieebnet',
-    authDomain: 'tasmieebnet.firebaseapp.com',
-    storageBucket: 'tasmieebnet.firebasestorage.app',
-    measurementId: 'G-N25NZ534VL',
+    apiKey: 'AIzaSyBK-dubc_TFmZd-1OIAvN7K7wT1IX_-m04',
+    appId: '1:1038529851638:web:1ab3ea705ac641b2b63cd7',
+    messagingSenderId: '1038529851638',
+    projectId: 'tasmiee',
+    authDomain: 'tasmiee.firebaseapp.com',
+    storageBucket: 'tasmiee.firebasestorage.app',
+    measurementId: 'G-SG2CQ2C3PS',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCiV5-zBZnsjGyStrslCT8QT97IVUhcvQc',
-    appId: '1:468956730339:android:d5597a979066111aebc6d6',
-    messagingSenderId: '468956730339',
-    projectId: 'tasmieebnet',
-    storageBucket: 'tasmieebnet.firebasestorage.app',
+    apiKey: 'AIzaSyAiBw-yo9DNEAs66cU_1JdZwZByN5_mzcE',
+    appId: '1:1038529851638:android:a64767d1fcabf2d8b63cd7',
+    messagingSenderId: '1038529851638',
+    projectId: 'tasmiee',
+    storageBucket: 'tasmiee.firebasestorage.app',
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyB6Ap2JHh78VJVZASD3WZfAuJbZLt1MghI',

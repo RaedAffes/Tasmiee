@@ -630,7 +630,8 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
       cancelLabel: 'تراجع',
       confirmColor: AppColors.error,
       onConfirm: () async {
-        final ok = await _service.cancelBooking(schedule.id);
+        final ok = await _service.cancelBooking(schedule.id,
+            cancellerUid: _auth.currentUser!.uid);
         if (!mounted) return;
         if (ok) {
           PremiumSnackbar.show(context, 'تم إلغاء الحجز');

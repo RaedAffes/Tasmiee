@@ -333,10 +333,12 @@ class AchievementsPageState extends State<AchievementsPage> {
             const SizedBox(height: 12),
             _buildHoursBox(presenterPoints),
             const SizedBox(height: 12),
-            if (mySlots.isEmpty)
-              _buildEmptyState('لا توجد مواعيد مقبولة بعد')
-            else
-              _buildCardsWrap(mySlots.map((s) => _buildSlotCard(s)).toList()),
+            ListenableBuilder(
+              listenable: PendingEvaluationsController.instance,
+              builder: (context, _) => mySlots.isEmpty
+                  ? _buildEmptyState('لا توجد مواعيد مقبولة بعد')
+                  : _buildCardsWrap(mySlots.map((s) => _buildSlotCard(s)).toList()),
+            ),
             const SizedBox(height: 28),
             _buildSectionTitle('إنجازاتي كمسمع', 'نقطة عن كل حزب ناجح'),
             const SizedBox(height: 12),
@@ -388,59 +390,14 @@ class AchievementsPageState extends State<AchievementsPage> {
     );
   }
 
-  /// "إنجازاتي كعارض" label with a notification bell. Tapping the label
-  /// dismisses the notification immediately.
+  /// "إنجازاتي كعارض" section title. The blinking red-border notification
+  /// lives on the accepted-meeting cards (blue labels) that await أحزاب
+  /// recording, not on the title.
   Widget _buildPresenterSectionTitle() {
-    return GestureDetector(
-      onTap: () => PendingEvaluationsController.instance.markSeen(),
-      behavior: HitTestBehavior.opaque,
-      child: ListenableBuilder(
-        listenable: PendingEvaluationsController.instance,
-        builder: (context, _) {
-          final hasNew = PendingEvaluationsController.instance.hasNew;
-          return Padding(
-            key: _presenterSectionKey,
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    if (hasNew) ...[
-                      const Icon(Icons.notifications, size: 20, color: AppColors.error),
-                      const SizedBox(width: 10),
-                    ],
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Text('إنجازاتي كعارض', textAlign: TextAlign.center, style: GoogleFonts.cairo(
-                          fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                        const SizedBox(height: 3),
-                        Text('نقطة عن كل ساعة', textAlign: TextAlign.center, style: GoogleFonts.cairo(
-                          fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-                      ],
-                    ),
-                  ],
-                ),
-                if (hasNew) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'الرجاء تحديد الأحزاب الناجحة هنا',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.cairo(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.error,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
+    return Padding(
+      key: _presenterSectionKey,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      child: _buildSectionTitle('إنجازاتي كعارض', 'نقطة عن كل ساعة'),
     );
   }
 
@@ -477,7 +434,7 @@ class AchievementsPageState extends State<AchievementsPage> {
           child: _buildPointCard(
             icon: Icons.headphones_rounded,
             iconBg: AppColors.yellow,
-            iconColor: AppColors.yellowDark,
+            iconColor: AppColors.yellowDeep,
             label: 'نقاط المسمع',
             value: '$testerPoints',
           ),
@@ -538,64 +495,102 @@ class AchievementsPageState extends State<AchievementsPage> {
   Widget _buildSlotCard(ScheduleModel s) {
     final testerName = _userNames[s.testerUid] ?? (s.testerUid.isEmpty ? '…' : s.testerUid);
     final isBooked = s.bookedBy != null && s.bookedBy!.isNotEmpty;
-    return GestureDetector(
-      onTap: isBooked ? () => _showPartiesDialog(s) : null,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.blue,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
-          boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
-                  ),
-                  child: Text(_timeRange(s.startTime), style: GoogleFonts.cairo(
-                    fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.blueDark)),
+    final blink = s.successfulParties == 0 &&
+        !PendingEvaluationsController.instance.isSeen(s.id);
+    final card = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.blue,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        boxShadow: [AppUI.hardShadow(offset: const Offset(3, 3))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
                 ),
-                const Spacer(),
-                Icon(Icons.check_circle_rounded, size: 18, color: AppColors.onInk),
-              ],
+                child: Text(_timeRange(s.startTime), style: GoogleFonts.cairo(
+                  fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.blueDark)),
+              ),
+              const Spacer(),
+              Icon(Icons.check_circle_rounded, size: 18, color: AppColors.onInk),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(s.classroom, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+            fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.onInk)),
+          const SizedBox(height: 2),
+          Text('مع: $testerName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+            fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onInk.withValues(alpha: 0.85))),
+          const SizedBox(height: 2),
+          Text(_formatDate(s.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
+            fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.onInk.withValues(alpha: 0.75))),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
             ),
-            const SizedBox(height: 10),
-            Text(s.classroom, maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
-              fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.onInk)),
-            const SizedBox(height: 2),
-            Text('مع: $testerName', maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
-              fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onInk.withValues(alpha: 0.85))),
-            const SizedBox(height: 2),
-            Text(_formatDate(s.date), maxLines: 1, overflow: TextOverflow.ellipsis, style: GoogleFonts.cairo(
-              fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.onInk.withValues(alpha: 0.75))),
-            const SizedBox(height: 10),
+            child: Center(
+              child: Text(
+                isBooked ? '${s.successfulParties} حزب ناجح' : 'بالانتظار المسمع',
+                style: GoogleFonts.cairo(
+                  fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.blueDark),
+              ),
+            ),
+          ),
+          if (blink) ...[
+            const SizedBox(height: 8),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+                color: const Color(0xFFFFF3F2),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.notifRed, width: 1.5),
               ),
-              child: Center(
-                child: Text(
-                  isBooked ? '${s.successfulParties} حزب ناجح' : 'بالانتظار المسمع',
-                  style: GoogleFonts.cairo(
-                    fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.blueDark),
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.touch_app_rounded, size: 14, color: AppColors.notifRed),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      'الرجاء تحديد الأحزاب الناجحة لمن سمعت له',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.cairo(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.notifRed,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
-        ),
+        ],
       ),
+    );
+    return GestureDetector(
+      onTap: isBooked
+          ? () {
+              PendingEvaluationsController.instance.markSeenFor(s.id);
+              _showPartiesDialog(s);
+            }
+          : null,
+      child: blink ? _BlinkingCard(child: card) : card,
     );
   }
 
@@ -928,6 +923,58 @@ class AchievementsPageState extends State<AchievementsPage> {
           ),
           Text('$value $unit', style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
         ],
+      ),
+    );
+  }
+}
+
+// ── Blinking red-border card ───────────────────────────────────
+
+class _BlinkingCard extends StatefulWidget {
+  final Widget child;
+
+  const _BlinkingCard({required this.child});
+
+  @override
+  State<_BlinkingCard> createState() => _BlinkingCardState();
+}
+
+class _BlinkingCardState extends State<_BlinkingCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 600),
+  )..repeat(reverse: true);
+
+  late final Animation<Color?> _color = ColorTween(
+    begin: AppColors.notifRed,
+    end: AppColors.notifRed.withValues(alpha: 0.25),
+  ).animate(_controller);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _color,
+      builder: (context, _) => Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _color.value!, width: 2.5),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.notifRed.withValues(alpha: 0.35),
+              offset: const Offset(4, 4),
+              blurRadius: 0,
+              spreadRadius: 0,
+            ),
+          ],
+        ),
+        child: widget.child,
       ),
     );
   }

@@ -154,37 +154,48 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
       child: Container(
         width: 58, height: 58,
         decoration: AppUI.button(color: AppColors.primary, radius: 12),
-        child: Center(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeIn,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.25),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.25),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: Column(
+                key: ValueKey(sel),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    monthsAr[sel.month - 1],
+                    style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1.1),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${sel.day}',
+                    style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1.1),
+                  ),
+                ],
               ),
             ),
-            child: Column(
-              key: ValueKey(sel),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  monthsAr[sel.month - 1],
-                  style: GoogleFonts.cairo(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1.1),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${sel.day}',
-                  style: GoogleFonts.cairo(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1.1),
-                ),
-              ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 2),
+                child: const Icon(Icons.arrow_drop_down_rounded, size: 18, color: AppColors.textPrimary),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -611,11 +622,25 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
     if (classroom == 'أونلاين') {
       final hasSign = schedules.isNotEmpty;
       final orange = hasSign;
-      bgColor = orange ? AppColors.primary : AppColors.background;
+      final mineConfirmed = schedules.any((s) =>
+          s.bookedBy != null && (s.userId == uid || s.bookedBy == uid));
+      bgColor = mineConfirmed
+          ? AppColors.confirmedGreen
+          : orange
+              ? AppColors.primary
+              : AppColors.background;
       borderColor = AppColors.border;
       icon = Icons.add_rounded;
-      iconColor = orange ? AppColors.onPrimary : AppColors.textSecondary;
-      subtitleColor = orange ? AppColors.onPrimary : AppColors.textSecondary;
+      iconColor = mineConfirmed
+          ? AppColors.onSuccess
+          : orange
+              ? AppColors.onPrimary
+              : AppColors.textSecondary;
+      subtitleColor = mineConfirmed
+          ? AppColors.onSuccess
+          : orange
+              ? AppColors.onPrimary
+              : AppColors.textSecondary;
       footerText = 'متاح';
       interactive = true;
     }

@@ -39,6 +39,7 @@ dependencies:
   firebase_auth: ^5.5.1
   cloud_firestore:
   google_sign_in: ^5.4.1
+  shared_preferences: ^2.5.5
 
 dev_dependencies:
   flutter_test:

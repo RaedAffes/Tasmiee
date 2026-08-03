@@ -31,6 +31,7 @@ class AppColors {
   static const Color blueLight = Color(0xFFDBEAFE);
   static const Color yellow = Color(0xFFFBBF24);
   static const Color yellowDark = Color(0xFFB45309);
+  static const Color yellowDeep = Color(0xFFCA8A04);
   static const Color yellowLight = Color(0xFFFEF3C7);
 
   // ── Semantic Colors ────────────────────────────────────────
@@ -70,6 +71,9 @@ class AppColors {
   static const Color pendingOrangeLight = Color(0xFFFFF1DC);
   static const Color confirmedGreen = Color(0xFF3E8A54);
   static const Color confirmedGreenLight = Color(0xFFE7F2E9);
+
+  // ── Notification ───────────────────────────────────────────
+  static const Color notifRed = Color(0xFFFF3B30);
 
   // ── Rank badges (legacy) ───────────────────────────────────
   static const Color gold = Color(0xFFD4AF37);

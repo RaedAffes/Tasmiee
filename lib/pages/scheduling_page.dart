@@ -208,12 +208,17 @@ class _SchedulingPageState extends State<SchedulingPage> {
             ),
             if (showBadge)
               Positioned(
-                top: -3,
-                right: -4,
-                child: Icon(
-                  Icons.notifications,
-                  size: 15,
-                  color: AppColors.error,
+                top: -4,
+                right: -5,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: AppColors.notifRed,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.surface, width: 1.5),
+                  ),
+                  child: const Icon(Icons.notifications_rounded, size: 11, color: Colors.white),
                 ),
               ),
           ],

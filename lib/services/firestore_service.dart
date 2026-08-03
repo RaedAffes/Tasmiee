@@ -107,7 +107,7 @@ class FirestoreService {
     }
   }
 
-  Future<bool> cancelBooking(String scheduleId) async {
+  Future<bool> cancelBooking(String scheduleId, {String? cancellerUid}) async {
     final ref = schedules.doc(scheduleId);
     bool ok;
     try {
@@ -117,11 +117,39 @@ class FirestoreService {
         final data = snap.data() as Map<String, dynamic>;
         final status = ScheduleStatus.values[data['status'] as int? ?? 0];
         if (status != ScheduleStatus.confirmed) return false;
-        txn.update(ref, {
-          'status': ScheduleStatus.available.index,
-          'bookedBy': null,
-          'bookedByRole': null,
-        });
+        final creatorUid = data['userId'] as String? ?? '';
+        final bookedBy = data['bookedBy'] as String?;
+        final bookedByRole = data['bookedByRole'] as String?;
+
+        if (cancellerUid != null &&
+            creatorUid == cancellerUid &&
+            bookedBy != null &&
+            bookedByRole != null) {
+          // The slot owner leaves: delete their own slot and keep the partner
+          // in the box as an available slot posted with their own role, so the
+          // مسمع/عارض who stayed keeps their place.
+          txn.delete(ref);
+          txn.set(schedules.doc(), {
+            'userId': bookedBy,
+            'date': data['date'],
+            'startTime': data['startTime'],
+            'endTime': data['endTime'],
+            'classroom': data['classroom'],
+            'status': ScheduleStatus.available.index,
+            'competitionId': data['competitionId'],
+            'successfulParties': 0,
+            'role': bookedByRole,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        } else {
+          // The acceptor leaves: free the slot for another partner while the
+          // slot owner's booking stays untouched.
+          txn.update(ref, {
+            'status': ScheduleStatus.available.index,
+            'bookedBy': null,
+            'bookedByRole': null,
+          });
+        }
         return true;
       });
     } catch (_) {

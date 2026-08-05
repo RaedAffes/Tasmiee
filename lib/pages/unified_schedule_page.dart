@@ -404,6 +404,7 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
               color: AppColors.confirmedGreen,
               foreground: AppColors.onSuccess,
               label: 'مواعيد مضبوطة',
+              subtitle: 'انقر لعرض المواعيد',
               count: _countFor(BookingCategory.confirmed),
               onTap: () => _openCategory(BookingCategory.confirmed),
             ),
@@ -918,13 +919,13 @@ class _SummaryBox extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        decoration: AppUI.button(color: color, radius: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        decoration: AppUI.button(color: color, radius: 10),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 20, color: foreground),
-            const SizedBox(height: 6),
+            Icon(icon, size: 15, color: foreground),
+            const SizedBox(height: 3),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
@@ -932,14 +933,14 @@ class _SummaryBox extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 style: GoogleFonts.cairo(
-                  fontSize: 12,
+                  fontSize: 10,
                   fontWeight: FontWeight.w800,
                   color: foreground,
                 ),
               ),
             ),
             if (subtitle != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: 1),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -947,18 +948,18 @@ class _SummaryBox extends StatelessWidget {
                   maxLines: 1,
                   softWrap: false,
                   style: GoogleFonts.cairo(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w800,
                     color: foreground.withValues(alpha: 0.8),
                   ),
                 ),
               ),
             ],
-            const SizedBox(height: 2),
+            const SizedBox(height: 1),
             Text(
               '$count',
               style: GoogleFonts.cairo(
-                fontSize: 17,
+                fontSize: 14,
                 fontWeight: FontWeight.w900,
                 color: foreground,
               ),

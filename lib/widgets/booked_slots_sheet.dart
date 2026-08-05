@@ -350,7 +350,7 @@ class _SlotTile extends StatelessWidget {
         : '${_nameOf(slot.userId)} (${slot.role == 'مسمع' ? 'مسمع' : 'عارض'})';
     final statusText = confirmed ? 'متفق عليه' : 'بانتظار القبول';
     final statusColor = confirmed ? AppColors.confirmedGreen : AppColors.pendingOrange;
-    final bg = confirmed ? AppColors.confirmedGreenLight : AppColors.primaryUltraLight;
+    final bg = AppColors.primaryUltraLight;
     final info =
         '${_dayLabel(slot.date)} • ${slot.startTime} - ${slot.endTime} • ${slot.classroom}';
 

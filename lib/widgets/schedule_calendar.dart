@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
@@ -18,6 +19,16 @@ class ScheduleCalendar extends StatefulWidget {
   final List<String> classrooms;
   final Map<String, int> places;
 
+  /// When [targetVersion] changes, the calendar jumps straight to the box
+  /// described by [targetDate] / [targetTime] / [targetClassroom] and flashes
+  /// it in [targetColor], so a slot picked from a category list is reached
+  /// directly.
+  final DateTime? targetDate;
+  final String? targetTime;
+  final String? targetClassroom;
+  final Color targetColor;
+  final int targetVersion;
+
   const ScheduleCalendar({
     super.key,
     required this.weekStart,
@@ -30,6 +41,11 @@ class ScheduleCalendar extends StatefulWidget {
     this.onDateChanged,
     this.classrooms = const ['قاعة 1', 'قاعة 2', 'قاعة 3', 'أونلاين'],
     this.places = const {},
+    this.targetDate,
+    this.targetTime,
+    this.targetClassroom,
+    this.targetColor = AppColors.blue,
+    this.targetVersion = 0,
   });
 
   @override
@@ -38,6 +54,9 @@ class ScheduleCalendar extends StatefulWidget {
 
 class _ScheduleCalendarState extends State<ScheduleCalendar> {
   final _dayScrollController = ScrollController();
+  final Map<String, GlobalKey> _roomKeys = {};
+  Timer? _highlightTimer;
+  bool _highlightActive = false;
   static const _dayItemExtent = 100.0;
   int _selectedPage = 0;
   late String _selectedTime;
@@ -98,6 +117,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
 
   @override
   void dispose() {
+    _highlightTimer?.cancel();
     _dayScrollController.dispose();
     super.dispose();
   }
@@ -112,7 +132,42 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         if (mounted) _scrollSelectedDayIntoView();
       });
     }
+    if (oldWidget.targetVersion != widget.targetVersion &&
+        widget.targetDate != null) {
+      _applyTarget();
+    }
   }
+
+  void _applyTarget() {
+    final t = widget.targetDate!;
+    _selectedPage = t.weekday - 1;
+    _selectedTime = widget.targetTime ?? _selectedTime;
+    _highlightActive = true;
+    _highlightTimer?.cancel();
+    _highlightTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _highlightActive = false);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _scrollSelectedDayIntoView();
+      final room = widget.targetClassroom;
+      if (room != null) _scrollRoomIntoView(room);
+    });
+  }
+
+  void _scrollRoomIntoView(String classroom) {
+    final ctx = _roomKeys[classroom]?.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+      alignment: 0.35,
+    );
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   List<ScheduleModel> _schedulesFor(DateTime date, String time, String classroom) {
     return widget.schedules.where((s) =>
@@ -133,6 +188,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _buildTimeSelectorButton(),
+              const SizedBox(width: 8),
               _buildDatePickerBar(),
             ],
           ),
@@ -386,6 +442,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
 
   Widget _buildClassroomRow(DateTime date, String classroom, bool isLast) {
     return Padding(
+      key: _roomKeys.putIfAbsent(classroom, () => GlobalKey()),
       padding: EdgeInsets.only(bottom: isLast ? 0 : 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -417,6 +474,12 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
     final schedules = _schedulesFor(date, time, classroom);
     final uid = widget.currentUserId;
     final isPresenter = widget.mode == 'presenter';
+
+    final isTarget = _highlightActive &&
+        widget.targetClassroom == classroom &&
+        widget.targetTime == time &&
+        widget.targetDate != null &&
+        _isSameDay(widget.targetDate!, date);
 
     // أونلاين and any classroom with more than one place behave like أونلاين:
     // multiple candidates can coexist and a picker is shown to choose one.
@@ -660,8 +723,13 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
         curve: Curves.easeOut,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: showBorder, width: AppUI.borderWidth),
-          boxShadow: [AppUI.hardShadow(offset: const Offset(0, 3))],
+          border: Border.all(
+            color: isTarget ? widget.targetColor : showBorder,
+            width: isTarget ? 3.0 : AppUI.borderWidth,
+          ),
+          boxShadow: isTarget
+              ? [AppUI.hardShadow(color: widget.targetColor.withValues(alpha: 0.33), offset: const Offset(0, 3))]
+              : [AppUI.hardShadow(offset: const Offset(0, 3))],
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {

@@ -315,7 +315,7 @@ class AchievementsPageState extends State<AchievementsPage> {
         }
 
         final presenterPoints = mySlots.fold<int>(0, (sum, s) => sum + _calcHours(s));
-        final testerPoints = mySessions.fold<int>(0, (sum, s) => sum + s.successfulParties);
+        final testerPoints = mySessions.fold<double>(0, (sum, s) => sum + s.successfulParties);
 
         WidgetsBinding.instance.addPostFrameCallback((_) => _ensurePresenterVisible());
         return Column(
@@ -379,7 +379,7 @@ class AchievementsPageState extends State<AchievementsPage> {
     );
   }
 
-  Widget _buildAhzabBox(int count) {
+  Widget _buildAhzabBox(num count) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -394,7 +394,7 @@ class AchievementsPageState extends State<AchievementsPage> {
         children: [
           Icon(Icons.menu_book_rounded, size: 20, color: AppColors.textPrimary),
           const SizedBox(width: 10),
-          Text('$count', style: GoogleFonts.cairo(
+          Text(formatNum(count), style: GoogleFonts.cairo(
             fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.textPrimary, height: 1)),
           const SizedBox(width: 8),
           Text('حزب ناجح', style: GoogleFonts.cairo(
@@ -444,7 +444,7 @@ class AchievementsPageState extends State<AchievementsPage> {
     );
   }
 
-  Widget _buildPointsRow(int presenterPoints, int testerPoints) {
+  Widget _buildPointsRow(int presenterPoints, num testerPoints) {
     return Row(
       children: [
         Expanded(
@@ -463,7 +463,7 @@ class AchievementsPageState extends State<AchievementsPage> {
             iconBg: AppColors.yellow,
             iconColor: AppColors.yellowDeep,
             label: 'نقاط المسمع',
-            value: '$testerPoints',
+            value: formatNum(testerPoints),
           ),
         ),
       ],
@@ -571,7 +571,7 @@ class AchievementsPageState extends State<AchievementsPage> {
             ),
             child: Center(
               child: Text(
-                isBooked ? '${s.successfulParties} حزب ناجح' : 'بالانتظار المسمع',
+                isBooked ? '${formatNum(s.successfulParties)} حزب ناجح' : 'بالانتظار المسمع',
                 style: GoogleFonts.cairo(
                   fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.blueDark),
               ),
@@ -670,7 +670,7 @@ class AchievementsPageState extends State<AchievementsPage> {
                 border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
               ),
               child: Center(
-                child: Text('${s.successfulParties} حزب ناجح', style: GoogleFonts.cairo(
+                child: Text('${formatNum(s.successfulParties)} حزب ناجح', style: GoogleFonts.cairo(
                   fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.yellowDark)),
               ),
             ),
@@ -754,7 +754,7 @@ class AchievementsPageState extends State<AchievementsPage> {
                 ? myTesterSessions
                 : myTesterSessions.where((s) => _sameDay(s.date, day!)).toList();
             final presenterPoints = shownPresenter.fold<int>(0, (sum, s) => sum + _calcSessionHours(s));
-            final testerPoints = shownTester.fold<int>(0, (sum, s) => sum + s.parties);
+            final testerPoints = shownTester.fold<double>(0, (sum, s) => sum + s.parties);
             final activeDates = <DateTime>{
               for (final s in [...myPresenterSessions, ...myTesterSessions])
                 DateTime(s.date.year, s.date.month, s.date.day),
@@ -897,7 +897,7 @@ class AchievementsPageState extends State<AchievementsPage> {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
               ),
-              child: Text('${s.parties} حزب', style: GoogleFonts.cairo(
+              child: Text('${formatNum(s.parties)} حزب', style: GoogleFonts.cairo(
                 fontSize: 12, fontWeight: FontWeight.w800, color: accentContent)),
             ),
           ],
@@ -910,7 +910,7 @@ class AchievementsPageState extends State<AchievementsPage> {
     required IconData icon,
     required Color color,
     required String label,
-    required int value,
+    required num value,
     required String unit,
     String? detail,
   }) {
@@ -948,7 +948,7 @@ class AchievementsPageState extends State<AchievementsPage> {
               ],
             ),
           ),
-          Text('$value $unit', style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
+          Text('${formatNum(value)} $unit', style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
         ],
       ),
     );

@@ -62,7 +62,7 @@ class _SchedulingPageState extends State<SchedulingPage> {
 
     _compService.listenIsAdmin(uid).listen((admin) {
       if (mounted) setState(() => _isAdmin = admin);
-    }).onError((_, __) {});
+    }).onError((_, _) {});
 
     _compService.listenActiveCompetition().listen((comp) async {
       if (comp != null && !_endingCompetitions.contains(comp.id)) {
@@ -79,11 +79,11 @@ class _SchedulingPageState extends State<SchedulingPage> {
         }
       }
       if (mounted) setState(() => _activeComp = comp);
-    }).onError((_, __) {});
+    }).onError((_, _) {});
 
     _compService.listenTitle().listen((t) {
       if (mounted) setState(() => _appTitle = t);
-    }).onError((_, __) {});
+    }).onError((_, _) {});
   }
 
   void _onDateChanged(DateTime date) {

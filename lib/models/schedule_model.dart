@@ -13,7 +13,7 @@ class ScheduleModel {
   final String? bookedBy;
   final String? competitionId;
   final String? blockReason;
-  final int successfulParties;
+  final double successfulParties;
   final DateTime createdAt;
 
   /// The role the creator chose when posting the slot: 'عارض' or 'مسمع'.
@@ -54,7 +54,7 @@ class ScheduleModel {
       bookedBy: data['bookedBy'] as String?,
       competitionId: data['competitionId'] as String?,
       blockReason: data['blockReason'] as String?,
-      successfulParties: data['successfulParties'] as int? ?? 0,
+      successfulParties: (data['successfulParties'] as num?)?.toDouble() ?? 0,
       role: data['role'] as String?,
       bookedByRole: data['bookedByRole'] as String?,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
@@ -103,7 +103,7 @@ class ScheduleModel {
   ScheduleModel copyWith({
     ScheduleStatus? status,
     String? bookedBy,
-    int? successfulParties,
+    double? successfulParties,
     String? role,
     String? bookedByRole,
   }) {

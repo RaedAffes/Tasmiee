@@ -478,7 +478,7 @@ class _RankingStream extends StatefulWidget {
   final FirestoreService service;
   final String title;
   final String subtitle;
-  final Stream<Map<String, int>> stream;
+  final Stream<Map<String, num>> stream;
   final Color accentColor;
   final Map<String, String> userNames;
   final Set<String> existingUids;
@@ -502,7 +502,7 @@ class _RankingStream extends StatefulWidget {
 class _RankingStreamState extends State<_RankingStream> {
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<Map<String, int>>(
+    return StreamBuilder<Map<String, num>>(
       stream: widget.stream,
       builder: (context, snapshot) {
         final data = snapshot.data ?? {};
@@ -526,7 +526,7 @@ class _RankingStreamState extends State<_RankingStream> {
 
 /// Sorted ranking entries, dropping members whose account no longer exists
 /// and members with zero points (they only appear once they earn at least 1).
-List<MapEntry<String, int>> sortedRankingEntries(Map<String, int> data, Set<String> existingUids) {
+List<MapEntry<String, num>> sortedRankingEntries(Map<String, num> data, Set<String> existingUids) {
   final sorted = data.entries.where((e) => e.value > 0).toList()..sort((a, b) => b.value.compareTo(a.value));
   if (existingUids.isEmpty) return sorted;
   return sorted.where((e) => existingUids.contains(e.key)).toList();
@@ -535,7 +535,7 @@ List<MapEntry<String, int>> sortedRankingEntries(Map<String, int> data, Set<Stri
 // ── Reusable podium widget ───────────────────────────────
 
 class _RankingPodium extends StatelessWidget {
-  final Map<String, int> data;
+  final Map<String, num> data;
   final String title;
   final String subtitle;
   final Color accentColor;
@@ -625,7 +625,7 @@ class _RankingPodium extends StatelessWidget {
     );
   }
 
-  Widget _buildPodiumGroup(_RankGroup group, int maxVal) {
+  Widget _buildPodiumGroup(_RankGroup group, num maxVal) {
     final rank = group.rank;
     final members = group.members;
     final color = rank == 1
@@ -679,7 +679,7 @@ class _RankingPodium extends StatelessWidget {
                 border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
               ),
               child: Center(
-                child: Text('${members.first.value}',
+                child: Text(formatNum(members.first.value),
                   style: GoogleFonts.cairo(fontSize: 10, fontWeight: FontWeight.w800, color: tileTextColor)),
               ),
             ),
@@ -706,7 +706,7 @@ class _RankingPodium extends StatelessWidget {
   }
 
   Widget _buildMemberChip(
-    MapEntry<String, int> m, {
+    MapEntry<String, num> m, {
     required Color chipColor,
     required Color textColor,
     required double width,
@@ -753,7 +753,7 @@ class _RankingPodium extends StatelessWidget {
 /// A set of members sharing the same score and therefore the same rank.
 class _RankGroup {
   final int rank;
-  final List<MapEntry<String, int>> members;
+  final List<MapEntry<String, num>> members;
 
   const _RankGroup({required this.rank, required this.members});
 }

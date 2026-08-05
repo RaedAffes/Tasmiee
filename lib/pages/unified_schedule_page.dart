@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -8,6 +9,7 @@ import '../models/schedule_model.dart';
 import '../services/firestore_service.dart';
 import '../services/classroom_controller.dart';
 import '../widgets/schedule_calendar.dart';
+import '../widgets/booked_slots_sheet.dart';
 import '../widgets/premium_widgets.dart';
 import '../widgets/paper_calendar.dart';
 
@@ -38,8 +40,15 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
   final _auth = FirebaseAuth.instance;
   final _entranceTween = Tween<double>(begin: 0, end: 1);
   List<ScheduleModel> _schedules = [];
-  Map<String, String> _userNames = {};
+  List<ScheduleModel> _compSchedules = [];
+  StreamSubscription<List<ScheduleModel>>? _compSub;
+  final Map<String, String> _userNames = {};
   bool _schedulesFallbackUsed = false;
+  DateTime? _targetDate;
+  String? _targetTime;
+  String? _targetClassroom;
+  Color? _targetColor;
+  int _targetVersion = 0;
 
   bool get _canSchedule => widget.activeComp?.isActive == true;
 
@@ -48,6 +57,35 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
     super.initState();
     ClassroomController.instance.start();
     ClassroomController.instance.addListener(_onClassroomsChanged);
+    _subscribeCompSchedules();
+  }
+
+  @override
+  void didUpdateWidget(UnifiedSchedulePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeComp?.id != widget.activeComp?.id ||
+        oldWidget.activeComp?.isActive != widget.activeComp?.isActive) {
+      _subscribeCompSchedules();
+    }
+  }
+
+  /// Live schedules spanning the whole competition, so the overview lists
+  /// ("جميع المواعيد المحجوزة") cover every day — not just the shown week.
+  void _subscribeCompSchedules() {
+    _compSub?.cancel();
+    final comp = widget.activeComp;
+    if (comp == null || !comp.isActive) {
+      _compSub = null;
+      if (mounted) setState(() => _compSchedules = []);
+      return;
+    }
+    final from = DateTime(comp.startDate.year, comp.startDate.month, comp.startDate.day);
+    final to = DateTime(comp.endDate.year, comp.endDate.month, comp.endDate.day).add(const Duration(days: 1));
+    _compSub = _service.listenSchedulesInRange(from, to).listen((list) {
+      if (!mounted) return;
+      setState(() => _compSchedules = list);
+      _loadUserNames();
+    }, onError: (_) {});
   }
 
   void _onClassroomsChanged() {
@@ -56,14 +94,17 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
 
   @override
   void dispose() {
+    _compSub?.cancel();
     ClassroomController.instance.removeListener(_onClassroomsChanged);
     super.dispose();
   }
 
   Future<void> _loadUserNames() async {
     final uids = <String>{};
-    for (final s in _schedules) {
+    for (final s in [..._schedules, ..._compSchedules]) {
       if (s.bookedBy != null) uids.add(s.bookedBy!);
+      if (s.presenterUid.isNotEmpty) uids.add(s.presenterUid);
+      if (s.testerUid.isNotEmpty) uids.add(s.testerUid);
       uids.add(s.userId);
     }
     final missing = uids.where((u) => !_userNames.containsKey(u)).toList();
@@ -113,6 +154,7 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
                   _loadUserNames();
                   return Column(
                     children: [
+                      if (_canSchedule) _buildSummaryBoxes(),
                       Expanded(
                         child: TweenAnimationBuilder<double>(
                           tween: _entranceTween,
@@ -136,6 +178,11 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
                             mode: 'unified',
                             onBoxTap: _onBoxTap,
                             onDateChanged: widget.onDateChanged,
+                            targetDate: _targetDate,
+                            targetTime: _targetTime,
+                            targetClassroom: _targetClassroom,
+                            targetColor: _targetColor ?? AppColors.blue,
+                            targetVersion: _targetVersion,
                           ),
                         ),
                       ),
@@ -227,6 +274,138 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
                   style: GoogleFonts.cairo(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── "جميع المواعيد المحجوزة" overview ──────────────────────
+
+  DateTime? get _compStart {
+    final c = widget.activeComp;
+    return c == null
+        ? null
+        : DateTime(c.startDate.year, c.startDate.month, c.startDate.day);
+  }
+
+  DateTime? get _compEnd {
+    final c = widget.activeComp;
+    return c == null
+        ? null
+        : DateTime(c.endDate.year, c.endDate.month, c.endDate.day);
+  }
+
+  List<ScheduleModel> _categorySlots(BookingCategory cat) {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return const [];
+    return filterCategory(
+      _compSchedules,
+      cat,
+      currentUid: uid,
+      compStart: _compStart,
+      compEnd: _compEnd,
+    );
+  }
+
+  int _countFor(BookingCategory cat) => _categorySlots(cat).length;
+
+  String _categoryTitle(BookingCategory cat) {
+    switch (cat) {
+      case BookingCategory.presentersWaiting:
+        return 'العارضون';
+      case BookingCategory.testersWaiting:
+        return 'المسمعون';
+      case BookingCategory.confirmed:
+        return 'المواعيد المتفق عليها';
+    }
+  }
+
+  IconData _categoryIcon(BookingCategory cat) {
+    switch (cat) {
+      case BookingCategory.presentersWaiting:
+        return Icons.school_rounded;
+      case BookingCategory.testersWaiting:
+        return Icons.headphones_rounded;
+      case BookingCategory.confirmed:
+        return Icons.handshake_rounded;
+    }
+  }
+
+  Color _categoryColor(BookingCategory cat) {
+    switch (cat) {
+      case BookingCategory.presentersWaiting:
+        return AppColors.blue;
+      case BookingCategory.testersWaiting:
+        return AppColors.primary;
+      case BookingCategory.confirmed:
+        return AppColors.confirmedGreen;
+    }
+  }
+
+  void _openCategory(BookingCategory cat) {
+    BookedSlotsSheet.showCategory(
+      context,
+      title: _categoryTitle(cat),
+      icon: _categoryIcon(cat),
+      slots: _categorySlots(cat),
+      userNames: _userNames,
+      onSlotTap: (s) => _goToSlot(s, color: _categoryColor(cat)),
+    );
+  }
+
+  void _goToSlot(ScheduleModel s, {Color? color}) {
+    if (!mounted) return;
+    setState(() {
+      _targetDate = s.date;
+      _targetTime = s.startTime;
+      _targetClassroom = s.classroom;
+      _targetColor = color;
+      _targetVersion++;
+    });
+    widget.onDateChanged?.call(s.date);
+  }
+
+  Widget _buildSummaryBoxes() {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: _SummaryBox(
+              icon: Icons.school_rounded,
+              color: AppColors.blue,
+              foreground: Colors.white,
+              label: 'عارضين',
+              subtitle: 'انقر للاتفاق مع العارض',
+              count: _countFor(BookingCategory.presentersWaiting),
+              onTap: () => _openCategory(BookingCategory.presentersWaiting),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _SummaryBox(
+              icon: Icons.headphones_rounded,
+              color: AppColors.primary,
+              foreground: AppColors.textPrimary,
+              label: 'مسمعين',
+              subtitle: 'انقر للاتفاق مع المسمع',
+              count: _countFor(BookingCategory.testersWaiting),
+              onTap: () => _openCategory(BookingCategory.testersWaiting),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _SummaryBox(
+              icon: Icons.handshake_rounded,
+              color: AppColors.confirmedGreen,
+              foreground: AppColors.onSuccess,
+              label: 'مواعيد مضبوطة',
+              count: _countFor(BookingCategory.confirmed),
+              onTap: () => _openCategory(BookingCategory.confirmed),
             ),
           ),
         ],
@@ -554,7 +733,7 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
               icon: Icons.person_rounded,
             ),
           );
-        }).toList(),
+        }),
         if (onAddOwn != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -586,6 +765,19 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
         debugPrint('[picker] booking result=$ok');
         if (!mounted) return;
         if (ok) {
+          setState(() {
+            _compSchedules = [
+              for (final x in _compSchedules)
+                if (x.id == schedule.id)
+                  x.copyWith(
+                    status: ScheduleStatus.confirmed,
+                    bookedBy: _auth.currentUser!.uid,
+                    bookedByRole: myRole,
+                  )
+                else
+                  x,
+            ];
+          });
           PremiumSnackbar.show(context, 'تم الحجز');
         } else {
           PremiumSnackbar.show(context, 'تعذر الحجز، هذا الموعد محجوز بالفعل', isError: true);
@@ -604,7 +796,7 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
       confirmLabel: 'تأكيد',
       cancelLabel: 'تراجع',
       onConfirm: () {
-        _service.addSchedule(ScheduleModel(
+        final slot = ScheduleModel(
           id: '',
           userId: _auth.currentUser!.uid,
           date: date,
@@ -615,7 +807,9 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
           competitionId: widget.activeComp?.id,
           role: role,
           createdAt: DateTime.now(),
-        ));
+        );
+        _service.addSchedule(slot);
+        setState(() => _compSchedules = [..._compSchedules, slot]);
         PremiumSnackbar.show(context, 'تمت إضافة الموعد');
       },
     );
@@ -634,6 +828,27 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
             cancellerUid: _auth.currentUser!.uid);
         if (!mounted) return;
         if (ok) {
+          setState(() {
+            _compSchedules = [
+              for (final x in _compSchedules)
+                if (x.id == schedule.id)
+                  ScheduleModel(
+                    id: x.id,
+                    userId: x.userId,
+                    date: x.date,
+                    startTime: x.startTime,
+                    endTime: x.endTime,
+                    classroom: x.classroom,
+                    status: ScheduleStatus.available,
+                    competitionId: x.competitionId,
+                    successfulParties: x.successfulParties,
+                    role: x.role,
+                    createdAt: x.createdAt,
+                  )
+                else
+                  x,
+            ];
+          });
           PremiumSnackbar.show(context, 'تم إلغاء الحجز');
         } else {
           PremiumSnackbar.show(context, 'تعذر إلغاء الحجز', isError: true);
@@ -652,6 +867,9 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
       confirmColor: AppColors.error,
       onConfirm: () {
         _service.cancelSchedule(schedule.id);
+        setState(() {
+          _compSchedules = _compSchedules.where((x) => x.id != schedule.id).toList();
+        });
         PremiumSnackbar.show(context, 'تم إلغاء الموعد');
       },
     );
@@ -667,8 +885,87 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
       confirmColor: AppColors.error,
       onConfirm: () {
         _service.cancelSchedule(schedule.id);
+        setState(() {
+          _compSchedules = _compSchedules.where((x) => x.id != schedule.id).toList();
+        });
         PremiumSnackbar.show(context, 'تم إلغاء الموعد');
       },
+    );
+  }
+}
+
+class _SummaryBox extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final Color foreground;
+  final String label;
+  final String? subtitle;
+  final int count;
+  final VoidCallback onTap;
+
+  const _SummaryBox({
+    required this.icon,
+    required this.color,
+    required this.foreground,
+    required this.label,
+    this.subtitle,
+    required this.count,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        decoration: AppUI.button(color: color, radius: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20, color: foreground),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: GoogleFonts.cairo(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: foreground,
+                ),
+              ),
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  subtitle!,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: GoogleFonts.cairo(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: foreground.withValues(alpha: 0.8),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 2),
+            Text(
+              '$count',
+              style: GoogleFonts.cairo(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: foreground,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

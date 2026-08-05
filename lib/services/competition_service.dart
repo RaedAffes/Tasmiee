@@ -251,7 +251,7 @@ class CompetitionService {
   Future<void> _saveRankingSnapshot(
     CompetitionModel comp,
     Map<String, int> presenterRanking,
-    Map<String, int> testerRanking,
+    Map<String, double> testerRanking,
   ) async {
     await _rankingsHistory.add(
       _buildRankingSnapshot(comp, presenterRanking, testerRanking).toMap(),
@@ -261,7 +261,7 @@ class CompetitionService {
   RankingSnapshot _buildRankingSnapshot(
     CompetitionModel comp,
     Map<String, int> presenterRanking,
-    Map<String, int> testerRanking,
+    Map<String, double> testerRanking,
   ) {
     return RankingSnapshot(
       id: '',
@@ -295,7 +295,7 @@ class CompetitionService {
   AchievementHistory _buildAchievementsSnapshot(
     CompetitionModel comp,
     Map<String, int> presenter,
-    Map<String, int> tester,
+    Map<String, double> tester,
     List<ScheduleModel> confirmed,
   ) {
     final presenterSessions = <String, List<AchievementSession>>{};
@@ -366,13 +366,13 @@ class CompetitionService {
     final service = FirestoreService();
     final confirmed = await service.getConfirmedSchedulesOnce(comp.id);
     final presenter = <String, int>{};
-    final tester = <String, int>{};
+    final tester = <String, double>{};
     for (final s in confirmed) {
       final hours = _calcScheduleHours(s.startTime, s.endTime);
       final pid = s.presenterUid;
       if (pid.isNotEmpty) presenter[pid] = (presenter[pid] ?? 0) + hours;
       final tid = s.testerUid;
-      if (tid.isNotEmpty) tester[tid] = (tester[tid] ?? 0) + s.successfulParties;
+      if (tid.isNotEmpty) tester[tid] = (tester[tid] ?? 0.0) + s.successfulParties;
     }
     return _buildAchievementsSnapshot(comp, presenter, tester, confirmed);
   }

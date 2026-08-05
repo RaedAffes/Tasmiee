@@ -127,9 +127,15 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
 
     List<int> daysGrid() {
       final days = <int>[];
-      for (int i = 0; i < startWeekday; i++) days.add(0);
-      for (int i = 1; i <= totalDays; i++) days.add(i);
-      while (days.length % 7 != 0) days.add(0);
+      for (int i = 0; i < startWeekday; i++) {
+        days.add(0);
+      }
+      for (int i = 1; i <= totalDays; i++) {
+        days.add(i);
+      }
+      while (days.length % 7 != 0) {
+        days.add(0);
+      }
       return days;
     }
 
@@ -156,7 +162,12 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
                       children: [
                         GestureDetector(
                           onTap: () {
-                            if (_pm == 1) { _pm = 12; _py--; } else _pm--;
+                            if (_pm == 1) {
+                              _pm = 12;
+                              _py--;
+                            } else {
+                              _pm--;
+                            }
                             setState(() {});
                           },
                           child: Container(
@@ -171,7 +182,12 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
                         ),
                         GestureDetector(
                           onTap: () {
-                            if (_pm == 12) { _pm = 1; _py++; } else _pm++;
+                            if (_pm == 12) {
+                              _pm = 1;
+                              _py++;
+                            } else {
+                              _pm++;
+                            }
                             setState(() {});
                           },
                           child: Container(

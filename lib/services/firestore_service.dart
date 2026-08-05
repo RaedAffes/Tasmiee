@@ -32,6 +32,18 @@ class FirestoreService {
     return snap.docs.map((d) => ScheduleModel.fromFirestore(d)).toList();
   }
 
+  /// Live schedules within a date range `[from, to)`. Used by the تسميع
+  /// page's "جميع المواعيد المحجوزة" overview so it covers every day of the
+  /// competition, not just the currently displayed week.
+  Stream<List<ScheduleModel>> listenSchedulesInRange(DateTime from, DateTime to) {
+    return schedules
+        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+        .where('date', isLessThan: Timestamp.fromDate(to))
+        .snapshots()
+        .map((snap) =>
+            snap.docs.map((d) => ScheduleModel.fromFirestore(d)).toList());
+  }
+
   /// Live confirmed meetings within a rolling window (last 30 days → next 14).
   /// Used for pending عارض evaluations so the banner works no matter which
   /// week is currently displayed in the calendar.
@@ -368,7 +380,7 @@ class FirestoreService {
     return snap.docs.map((d) => ScheduleModel.fromFirestore(d)).toList();
   }
 
-  Future<void> updateSuccessfulParties(String scheduleId, int count) async {
+  Future<void> updateSuccessfulParties(String scheduleId, double count) async {
     await schedules.doc(scheduleId).update({'successfulParties': count});
   }
 
@@ -385,14 +397,14 @@ class FirestoreService {
     return map;
   }
 
-  Map<String, int> _buildTesterMap(QuerySnapshot snap) {
-    final map = <String, int>{};
+  Map<String, double> _buildTesterMap(QuerySnapshot snap) {
+    final map = <String, double>{};
     for (final doc in snap.docs) {
       final s = ScheduleModel.fromFirestore(doc);
       if (s.status == ScheduleStatus.blocked) continue;
       final uid = s.testerUid;
       if (uid.isEmpty) continue;
-      map[uid] = (map[uid] ?? 0) + s.successfulParties;
+      map[uid] = (map[uid] ?? 0.0) + s.successfulParties;
     }
     return map;
   }
@@ -405,7 +417,7 @@ class FirestoreService {
     return query.snapshots().map(_buildPresenterMap);
   }
 
-  Stream<Map<String, int>> getTesterRanking({String? competitionId}) {
+  Stream<Map<String, double>> getTesterRanking({String? competitionId}) {
     Query query = schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
     if (competitionId != null) {
       query = query.where('competitionId', isEqualTo: competitionId);
@@ -422,7 +434,7 @@ class FirestoreService {
     return _buildPresenterMap(snap);
   }
 
-  Future<Map<String, int>> getTesterRankingOnce({String? competitionId}) async {
+  Future<Map<String, double>> getTesterRankingOnce({String? competitionId}) async {
     Query query = schedules.where('status', isEqualTo: ScheduleStatus.confirmed.index);
     if (competitionId != null) {
       query = query.where('competitionId', isEqualTo: competitionId);

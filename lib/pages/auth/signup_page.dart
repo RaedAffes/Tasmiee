@@ -101,7 +101,9 @@ class _SignUpPageState extends State<SignUpPage> {
       _showError(_auth.getArabicError(e.code));
     } catch (e) {
       if (e.toString().contains('popup-closed') ||
-          e.toString().contains('تم إغلاق')) return;
+          e.toString().contains('تم إغلاق')) {
+        return;
+      }
       _showError('حدث خطأ أثناء تسجيل الدخول بجوجل');
     } finally {
       if (mounted) setState(() => _loading = false);

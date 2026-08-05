@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
+/// Formats a count that may include halves (e.g. 0.5, 4.5, 8.5), dropping
+/// the trailing ".0" for whole numbers.
+String formatNum(num value) {
+  if (value is int) return value.toString();
+  return value % 1 == 0 ? value.round().toString() : value.toString();
+}
+
 /// Shared neo-brutalism chrome: thick ink borders + hard offset shadows.
 class AppUI {
   AppUI._();

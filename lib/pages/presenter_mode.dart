@@ -31,7 +31,7 @@ class _PresenterModeState extends State<PresenterMode> {
   final _auth = FirebaseAuth.instance;
   final _entranceTween = Tween<double>(begin: 0, end: 1);
   List<ScheduleModel> _schedules = [];
-  Map<String, String> _userNames = {};
+  final Map<String, String> _userNames = {};
   bool _schedulesFallbackUsed = false;
 
   bool get _canSchedule => widget.activeComp?.isActive == true;

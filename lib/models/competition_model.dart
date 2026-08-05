@@ -1,6 +1,19 @@
 import 'dart:ui';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// Reads a stored points map as doubles, accepting both int and double
+/// values (older data used whole numbers).
+Map<String, double> _asDoubleMap(Map? raw) {
+  final result = <String, double>{};
+  if (raw != null) {
+    for (final entry in raw.entries) {
+      final v = entry.value;
+      if (v is num) result[entry.key.toString()] = v.toDouble();
+    }
+  }
+  return result;
+}
+
 class CompetitionColors {
   static const _palette = <int>[
     // Deep Navy / Blue
@@ -97,7 +110,7 @@ class RankingSnapshot {
   final DateTime startDate;
   final DateTime endDate;
   final Map<String, int> presenterRanking;
-  final Map<String, int> testerRanking;
+  final Map<String, double> testerRanking;
   final DateTime savedAt;
   final int colorIndex;
 
@@ -122,7 +135,7 @@ class RankingSnapshot {
       startDate: (data['startDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
       endDate: (data['endDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
       presenterRanking: Map<String, int>.from(data['presenterRanking'] as Map? ?? {}),
-      testerRanking: Map<String, int>.from(data['testerRanking'] as Map? ?? {}),
+      testerRanking: _asDoubleMap(data['testerRanking'] as Map?),
       savedAt: (data['savedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       colorIndex: data['colorIndex'] as int? ?? (doc.id.hashCode.abs() % CompetitionColors.length),
     );
@@ -148,7 +161,7 @@ class AchievementSession {
   final String startTime;
   final String endTime;
   final String classroom;
-  final int parties;
+  final double parties;
 
   AchievementSession({
     required this.presenterId,
@@ -166,7 +179,7 @@ class AchievementSession {
       startTime: data['startTime'] as String? ?? '',
       endTime: data['endTime'] as String? ?? '',
       classroom: data['classroom'] as String? ?? '',
-      parties: data['parties'] as int? ?? 0,
+      parties: (data['parties'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -191,7 +204,7 @@ class AchievementHistory {
   final DateTime savedAt;
   final int colorIndex;
   final Map<String, int> presenterAchievements;
-  final Map<String, int> testerAchievements;
+  final Map<String, double> testerAchievements;
   final Map<String, List<AchievementSession>> presenterSessions;
   final Map<String, List<AchievementSession>> testerSessions;
 
@@ -238,7 +251,7 @@ class AchievementHistory {
       savedAt: (data['savedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       colorIndex: data['colorIndex'] as int? ?? (doc.id.hashCode.abs() % CompetitionColors.length),
       presenterAchievements: Map<String, int>.from(data['presenterAchievements'] as Map? ?? {}),
-      testerAchievements: Map<String, int>.from(data['testerAchievements'] as Map? ?? {}),
+      testerAchievements: _asDoubleMap(data['testerAchievements'] as Map?),
       presenterSessions: _parseSessions(data['presenterSessions']),
       testerSessions: _parseSessions(data['testerSessions']),
     );

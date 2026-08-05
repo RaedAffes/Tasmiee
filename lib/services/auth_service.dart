@@ -101,7 +101,7 @@ class AuthService {
     try {
       debugPrint('handleGoogleRedirect: Starting redirect handling');
       final result = await _auth.getRedirectResult();
-      if (result != null && result.user != null) {
+      if (result.user != null) {
         debugPrint('handleGoogleRedirect: Success! User: ${result.user!.email}');
         await _saveUserToFirestore(result.user!);
       } else {
@@ -133,7 +133,7 @@ class AuthService {
 
   Future<void> signOut() async {
     if (!kIsWeb) {
-      await _googleSignIn?.signOut();
+      await _googleSignInInstance.signOut();
     }
     await _auth.signOut();
   }

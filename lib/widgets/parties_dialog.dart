@@ -26,7 +26,6 @@ Future<void> showPartiesDialog(
 }) async {
   var count = s.successfulParties;
   var saving = false;
-
   await showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -97,18 +96,18 @@ Future<void> showPartiesDialog(
                 children: [
                   _buildStepperButton(
                     icon: Icons.remove_rounded,
-                    onTap: count > 0 ? () => setDlgState(() => count--) : null,
+                    onTap: count > 0 ? () => setDlgState(() => count -= 0.5) : null,
                   ),
                   SizedBox(
                     width: 110,
                     child: Center(
-                      child: Text('$count', style: GoogleFonts.cairo(
+                      child: Text(formatNum(count), style: GoogleFonts.cairo(
                         fontSize: 40, fontWeight: FontWeight.w800, color: AppColors.primary, height: 1)),
                     ),
                   ),
                   _buildStepperButton(
                     icon: Icons.add_rounded,
-                    onTap: count < 99 ? () => setDlgState(() => count++) : null,
+                    onTap: count < 99 ? () => setDlgState(() => count += 0.5) : null,
                   ),
                 ],
               ),

@@ -12,12 +12,12 @@ import 'firestore_service.dart';
 /// soon as the meeting is accepted, without waiting for the meeting day.
 ///
 /// Drives the notification badge on the الإنجازات tab. The bell stays visible
-/// as long as at least one أحزاب label is not recorded yet and only
-/// disappears once every meeting's أحزاب count is recorded.
+/// as long as at least one أحزاب label is not tapped yet and clears once every
+/// pending label is tapped or its أحزاب count is recorded.
 ///
-/// Tapping a label ([markSeenFor]) only stops the red-border blink on that
-/// card; it never hides the bell. Recording the أحزاب count
-/// (successfulParties > 0) is what clears the notification.
+/// Tapping a label ([markSeenFor]) stops the red-border blink on that card and
+/// clears the bell once every pending label is tapped. Recording the أحزاب count
+/// (successfulParties > 0) removes the meeting from the pending list.
 class PendingEvaluationsController extends ChangeNotifier {
   PendingEvaluationsController._();
 
@@ -37,12 +37,13 @@ class PendingEvaluationsController extends ChangeNotifier {
   List<ScheduleModel> get pending => List.unmodifiable(_pending);
 
   /// True when there is at least one confirmed meeting whose أحزاب count has
-  /// not been recorded yet. Independent of the seen flag: the bell stays until
-  /// every pending أحزاب label is actually recorded.
+  /// not been recorded yet AND the label has not been tapped. Once the user
+  /// taps every pending label the bell clears, and it reappears only when a
+  /// new un-tapped meeting shows up.
   bool get hasNew {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || _pending.isEmpty) return false;
-    return true;
+    return _pending.any((s) => !_seen.contains(s.id));
   }
 
   /// Whether the user already dismissed the notification for this specific

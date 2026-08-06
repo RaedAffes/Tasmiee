@@ -24,6 +24,7 @@ class _SchedulingPageState extends State<SchedulingPage> {
   final _auth = FirebaseAuth.instance;
   final _compService = CompetitionService();
   bool _isAdmin = false;
+  bool _compLoaded = false;
   CompetitionModel? _activeComp;
   String? _appTitle;
   late DateTime _weekStart;
@@ -74,11 +75,21 @@ class _SchedulingPageState extends State<SchedulingPage> {
             _endingCompetitions.remove(comp.id);
             return;
           }
-          if (mounted) setState(() => _activeComp = null);
+          if (mounted) {
+            setState(() {
+              _compLoaded = true;
+              _activeComp = null;
+            });
+          }
           return;
         }
       }
-      if (mounted) setState(() => _activeComp = comp);
+      if (mounted) {
+        setState(() {
+          _compLoaded = true;
+          _activeComp = comp;
+        });
+      }
     }).onError((_, _) {});
 
     _compService.listenTitle().listen((t) {
@@ -131,6 +142,7 @@ class _SchedulingPageState extends State<SchedulingPage> {
             )),
             _KeepAlive(child: UnifiedSchedulePage(
               activeComp: _activeComp,
+              compLoaded: _compLoaded,
               weekStart: _weekStart,
               selectedDate: _selectedDate,
               onDateChanged: _onDateChanged,
@@ -151,8 +163,10 @@ class _SchedulingPageState extends State<SchedulingPage> {
 
     const inactiveColor = Color(0xFF8A8072);
 
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      margin: EdgeInsets.fromLTRB(16, 0, 16, bottomInset > 0 ? bottomInset + 12 : 12),
       padding: const EdgeInsets.all(6),
       decoration: AppUI.card(radius: 16, shadowOffset: const Offset(0, 4)),
       child: Row(

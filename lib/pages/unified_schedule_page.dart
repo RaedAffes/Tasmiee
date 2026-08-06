@@ -19,6 +19,7 @@ import '../widgets/paper_calendar.dart';
 /// (عارض or مسمع), then runs the exact same flow each mode had before.
 class UnifiedSchedulePage extends StatefulWidget {
   final CompetitionModel? activeComp;
+  final bool compLoaded;
   final DateTime weekStart;
   final DateTime selectedDate;
   final ValueChanged<DateTime>? onDateChanged;
@@ -26,6 +27,7 @@ class UnifiedSchedulePage extends StatefulWidget {
   const UnifiedSchedulePage({
     super.key,
     this.activeComp,
+    this.compLoaded = false,
     required this.weekStart,
     required this.selectedDate,
     this.onDateChanged,
@@ -199,6 +201,30 @@ class _UnifiedSchedulePageState extends State<UnifiedSchedulePage> {
 
   Widget _buildHeader() {
     final comp = widget.activeComp;
+    if (!widget.compLoaded) {
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text('جاري تحميل المسابقة...', style: GoogleFonts.cairo(
+              fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary))),
+          ],
+        ),
+      );
+    }
     if (comp == null || !comp.isActive) {
       return Container(
         width: double.infinity,

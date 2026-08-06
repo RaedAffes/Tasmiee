@@ -96,12 +96,25 @@ class _SignUpPageState extends State<SignUpPage> {
     setState(() => _loading = true);
 
     try {
+      if (!await _auth.isOnline()) {
+        _showError('لا يوجد انترنت');
+        return;
+      }
       await _auth.signInWithGoogle();
     } on FirebaseAuthException catch (e) {
+      if (_auth.isNetworkError(e)) {
+        _showError('لا يوجد انترنت');
+        return;
+      }
       _showError(_auth.getArabicError(e.code));
     } catch (e) {
       if (e.toString().contains('popup-closed') ||
-          e.toString().contains('تم إغلاق')) {
+          e.toString().contains('تم إغلاق') ||
+          e.toString().contains('تم إلغاء')) {
+        return;
+      }
+      if (_auth.isNetworkError(e)) {
+        _showError('لا يوجد انترنت');
         return;
       }
       _showError('حدث خطأ أثناء تسجيل الدخول بجوجل');

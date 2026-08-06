@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -10,7 +11,7 @@ class AuthService {
 
   GoogleSignIn get _googleSignInInstance {
     _googleSignIn ??= GoogleSignIn(
-      serverClientId: '468956730339-01bfbus06vs4093166co3b0n4nkjildt.apps.googleusercontent.com',
+      serverClientId: '1038529851638-jickd4oqn5bg1a4319ludb4kiu043eq6.apps.googleusercontent.com',
     );
     return _googleSignIn!;
   }
@@ -71,11 +72,28 @@ class AuthService {
   }
 
   Future<UserCredential> signInWithGoogle() async {
-    final provider = GoogleAuthProvider();
-    
     try {
-      debugPrint('signInWithGoogle: Using popup');
-      final cred = await _auth.signInWithPopup(provider);
+      if (kIsWeb) {
+        debugPrint('signInWithGoogle: Web platform, using popup');
+        final provider = GoogleAuthProvider();
+        final cred = await _auth.signInWithPopup(provider);
+        if (cred.user != null) _saveUserToFirestore(cred.user!);
+        return cred;
+      }
+
+      debugPrint('signInWithGoogle: Native platform, using google_sign_in');
+      final googleUser = await _googleSignInInstance.signIn();
+      if (googleUser == null) {
+        throw Exception('تم إلغاء تسجيل الدخول');
+      }
+
+      final googleAuth = await googleUser.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      final cred = await _auth.signInWithCredential(credential);
       if (cred.user != null) _saveUserToFirestore(cred.user!);
       return cred;
     } on FirebaseAuthException catch (e, st) {
@@ -129,6 +147,29 @@ class AuthService {
 
   Future<void> resetPassword(String email) async {
     await _auth.sendPasswordResetEmail(email: email);
+  }
+
+  /// True when the device currently has a usable internet connection.
+  Future<bool> isOnline() async {
+    try {
+      final result = await Connectivity().checkConnectivity();
+      return result.any((r) => r != ConnectivityResult.none);
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// True when the thrown error is clearly a network/connection failure.
+  bool isNetworkError(Object error) {
+    final s = error.toString().toLowerCase();
+    return s.contains('socketexception') ||
+        s.contains('failed host lookup') ||
+        s.contains('unable to connect') ||
+        s.contains('network request failed') ||
+        s.contains('network_error') ||
+        s.contains('connection failed') ||
+        s.contains('timed out') ||
+        s.contains('no internet');
   }
 
   Future<void> signOut() async {

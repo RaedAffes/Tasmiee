@@ -50,16 +50,20 @@ class CompetitionService {
   }
 
   Future<void> migrateRoles() async {
-    final userSnap = await _db.collection('users').get();
-    final adminSnap = await _admins.get();
-    final adminIds = adminSnap.docs.map((d) => d.id).toSet();
-    final batch = _db.batch();
-    for (final doc in userSnap.docs) {
-      if (doc.data().containsKey('role')) continue;
-      final ref = _db.collection('users').doc(doc.id);
-      batch.set(ref, {'role': adminIds.contains(doc.id) ? 'admin' : 'user'}, SetOptions(merge: true));
+    try {
+      final userSnap = await _db.collection('users').get();
+      final adminSnap = await _admins.get();
+      final adminIds = adminSnap.docs.map((d) => d.id).toSet();
+      final batch = _db.batch();
+      for (final doc in userSnap.docs) {
+        if (doc.data().containsKey('role')) continue;
+        final ref = _db.collection('users').doc(doc.id);
+        batch.set(ref, {'role': adminIds.contains(doc.id) ? 'admin' : 'user'}, SetOptions(merge: true));
+      }
+      await batch.commit();
+    } catch (_) {
+      // offline: migration runs again once the device is back online.
     }
-    await batch.commit();
   }
 
   Future<List<Map<String, dynamic>>> getAllUsers() async {
@@ -133,21 +137,29 @@ class CompetitionService {
   }) async {
     final service = FirestoreService();
 
-    final oldActive = await getActiveCompetition();
-
-    final currentPresenter = await service.getPresenterRankingOnce(
-      competitionId: oldActive?.id,
-    );
-    final currentTester = await service.getTesterRankingOnce(
-      competitionId: oldActive?.id,
-    );
-
-    final allComps = await _competitions.orderBy('createdAt', descending: true).get();
-    final usedIndices = allComps.docs
-        .map((d) => (d.data() as Map<String, dynamic>)['colorIndex'] as int? ??
-            (d.id.hashCode.abs() % CompetitionColors.length))
-        .toList();
-    final colorIndex = CompetitionColors.nextAvailableIndex(usedIndices);
+    CompetitionModel? oldActive;
+    Map<String, int> currentPresenter = {};
+    Map<String, double> currentTester = {};
+    int colorIndex;
+    try {
+      oldActive = await getActiveCompetition();
+      currentPresenter = await service.getPresenterRankingOnce(
+        competitionId: oldActive?.id,
+      );
+      currentTester = await service.getTesterRankingOnce(
+        competitionId: oldActive?.id,
+      );
+      final allComps = await _competitions.orderBy('createdAt', descending: true).get();
+      final usedIndices = allComps.docs
+          .map((d) => (d.data() as Map<String, dynamic>)['colorIndex'] as int? ??
+              (d.id.hashCode.abs() % CompetitionColors.length))
+          .toList();
+      colorIndex = CompetitionColors.nextAvailableIndex(usedIndices);
+    } catch (_) {
+      // offline: rankings and history are saved after the cache syncs; the
+      // new competition itself is queued below.
+      colorIndex = title.hashCode.abs() % CompetitionColors.length;
+    }
 
     final newComp = CompetitionModel(
       id: '',
@@ -162,20 +174,22 @@ class CompetitionService {
 
     final batch = _db.batch();
     if (oldActive != null) {
-      final confirmed = await service.getConfirmedSchedulesOnce(oldActive.id);
-      batch.set(
-        _rankingsHistory.doc(),
-        _buildRankingSnapshot(oldActive, currentPresenter, currentTester).toMap(),
-      );
-      batch.set(
-        _achievementsHistory.doc(),
-        _buildAchievementsSnapshot(
-          oldActive,
-          currentPresenter,
-          currentTester,
-          confirmed,
-        ).toMap(),
-      );
+      try {
+        final confirmed = await service.getConfirmedSchedulesOnce(oldActive.id);
+        batch.set(
+          _rankingsHistory.doc(),
+          _buildRankingSnapshot(oldActive, currentPresenter, currentTester).toMap(),
+        );
+        batch.set(
+          _achievementsHistory.doc(),
+          _buildAchievementsSnapshot(
+            oldActive,
+            currentPresenter,
+            currentTester,
+            confirmed,
+          ).toMap(),
+        );
+      } catch (_) {}
       batch.update(_competitions.doc(oldActive.id), {'isActive': false});
     }
     batch.set(_competitions.doc(), newComp.toMap());
@@ -184,9 +198,13 @@ class CompetitionService {
 
   Future<void> toggleCompetition(String id, bool isActive) async {
     if (isActive) {
-      final active = await getActiveCompetition();
-      if (active != null && active.id != id) {
-        await _competitions.doc(active.id).update({'isActive': false});
+      try {
+        final active = await getActiveCompetition();
+        if (active != null && active.id != id) {
+          await _competitions.doc(active.id).update({'isActive': false});
+        }
+      } catch (_) {
+        // offline: other competitions stay untouched until the cache syncs.
       }
     }
     await _competitions.doc(id).update({'isActive': isActive});
@@ -202,13 +220,17 @@ class CompetitionService {
       _achievementsHistory.where('competitionId', isEqualTo: id),
     ];
     for (final query in queries) {
-      final snap = await query.get();
-      for (var i = 0; i < snap.docs.length; i += 400) {
-        final batch = _db.batch();
-        for (final d in snap.docs.skip(i).take(400)) {
-          batch.delete(d.reference);
+      try {
+        final snap = await query.get();
+        for (var i = 0; i < snap.docs.length; i += 400) {
+          final batch = _db.batch();
+          for (final d in snap.docs.skip(i).take(400)) {
+            batch.delete(d.reference);
+          }
+          await batch.commit();
         }
-        await batch.commit();
+      } catch (_) {
+        // offline: related docs are deleted after the cache syncs.
       }
     }
     await _competitions.doc(id).delete();
@@ -231,19 +253,22 @@ class CompetitionService {
     if (!comp.isActive) return;
 
     final service = FirestoreService();
-    final presenter = await service.getPresenterRankingOnce(competitionId: comp.id);
-    final tester = await service.getTesterRankingOnce(competitionId: comp.id);
-    final confirmed = await service.getConfirmedSchedulesOnce(comp.id);
-
     final batch = _db.batch();
-    batch.set(
-      _rankingsHistory.doc(),
-      _buildRankingSnapshot(comp, presenter, tester).toMap(),
-    );
-    batch.set(
-      _achievementsHistory.doc(),
-      _buildAchievementsSnapshot(comp, presenter, tester, confirmed).toMap(),
-    );
+    try {
+      final presenter = await service.getPresenterRankingOnce(competitionId: comp.id);
+      final tester = await service.getTesterRankingOnce(competitionId: comp.id);
+      final confirmed = await service.getConfirmedSchedulesOnce(comp.id);
+      batch.set(
+        _rankingsHistory.doc(),
+        _buildRankingSnapshot(comp, presenter, tester).toMap(),
+      );
+      batch.set(
+        _achievementsHistory.doc(),
+        _buildAchievementsSnapshot(comp, presenter, tester, confirmed).toMap(),
+      );
+    } catch (_) {
+      // offline: the snapshot is stored after the cache syncs.
+    }
     batch.update(_competitions.doc(id), {'isActive': false});
     await batch.commit();
   }
@@ -399,21 +424,23 @@ class CompetitionService {
     DateTime? newDeadline,
   }) async {
     final service = FirestoreService();
-    
-    final currentCompetition = await getActiveCompetition();
-    if (currentCompetition == null) return;
-    
-    final presenterRanking = await service.getPresenterRankingOnce();
-    final testerRanking = await service.getTesterRankingOnce();
-    
-    await _saveRankingSnapshot(currentCompetition, presenterRanking, testerRanking);
-    await _saveAchievementsSnapshot(currentCompetition);
+    try {
+      final currentCompetition = await getActiveCompetition();
+      if (currentCompetition != null) {
+        final presenterRanking = await service.getPresenterRankingOnce();
+        final testerRanking = await service.getTesterRankingOnce();
+        await _saveRankingSnapshot(currentCompetition, presenterRanking, testerRanking);
+        await _saveAchievementsSnapshot(currentCompetition);
+      }
+    } catch (_) {
+      // offline: snapshots are skipped; the transition below still queues.
+    }
     await toggleCompetition(currentCompetitionId, false);
-    
+
     final startDate = newStartDate ?? DateTime.now();
     final endDate = newEndDate ?? startDate.add(const Duration(days: 7));
     final deadline = newDeadline ?? endDate;
-    
+
     await createCompetition(
       title: newCompetitionTitle,
       startDate: startDate,

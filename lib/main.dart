@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'firebase_options.dart';
 import 'services/auth_service.dart';
 import 'services/classroom_controller.dart';
+import 'services/notification_service.dart';
 import 'pages/auth/login_page.dart';
 import 'pages/scheduling_page.dart';
 import 'theme/app_colors.dart';
@@ -17,9 +20,19 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  if (!kIsWeb) {
+    FirebaseFirestore.instance.settings =
+        const Settings(persistenceEnabled: true);
+  }
   await Future.delayed(const Duration(milliseconds: 500));
+  await NotificationService.instance.init();
   AuthService().authStateChanges.listen((user) {
-    if (user != null) ClassroomController.instance.start();
+    if (user != null) {
+      ClassroomController.instance.start();
+      NotificationService.instance.startForUser(user.uid);
+    } else {
+      NotificationService.instance.stop();
+    }
   });
   runApp(const TasmieeApp());
 }

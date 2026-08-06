@@ -219,10 +219,18 @@ class _LoginContentState extends State<_LoginContent> {
     setState(() => _loading = true);
 
     try {
+      if (!await _auth.isOnline()) {
+        _showError('لا يوجد انترنت');
+        return;
+      }
       await _auth.signInWithGoogle();
     } on FirebaseAuthException catch (e) {
       debugPrint('Login page FirebaseAuthException: ${e.code}');
       debugPrint('Login page error message: ${e.message}');
+      if (_auth.isNetworkError(e)) {
+        _showError('لا يوجد انترنت');
+        return;
+      }
       if (kIsWeb) {
         debugPrint('Login page web platform - this will show in browser console');
       }
@@ -230,10 +238,14 @@ class _LoginContentState extends State<_LoginContent> {
     } catch (e) {
       debugPrint('Login page catch: $e');
       if (e.toString().contains('تم إلغاء')) return;
+      if (_auth.isNetworkError(e)) {
+        _showError('لا يوجد انترنت');
+        return;
+      }
       if (kIsWeb) {
         debugPrint('Login page web platform - please check browser console for error details');
       }
-      _showError('حدث خطأ أثناء تسجيل الدخول بجوجل: $e');
+      _showError('حدث خطأ أثناء تسجيل الدخول بجوجل');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

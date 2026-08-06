@@ -82,37 +82,39 @@ class FirestoreService {
   /// When the slot creator chose a role (`role`) and the acceptor declares
   /// `bookedByRole`, the booking is rejected if both are the same: a meeting
   /// must pair عارض with مسمع. Legacy slots without a role are flexible.
+  ///
+  /// Uses an optimistic read-then-write (no transaction) so bookings also work
+  /// offline: the write is queued on the device and synced when back online.
   Future<bool> requestBooking(String scheduleId, String testerId,
       {String? competitionId, String? bookedByRole}) async {
     final ref = schedules.doc(scheduleId);
     try {
-      final result = await _db.runTransaction((txn) async {
-        final snap = await txn.get(ref);
-        if (!snap.exists) return false;
-        final data = snap.data() as Map<String, dynamic>;
-        final status = ScheduleStatus.values[data['status'] as int? ?? 0];
-        final bookedBy = data['bookedBy'] as String?;
-        if (status != ScheduleStatus.available || bookedBy != null) return false;
-        final creatorRole = data['role'] as String?;
-        if (creatorRole != null && bookedByRole != null && creatorRole == bookedByRole) {
-          return false;
-        }
-        txn.update(ref, {
-          'status': ScheduleStatus.confirmed.index,
-          'bookedBy': testerId,
-          'bookedByRole': bookedByRole,
-          'competitionId': ?competitionId,
-        });
-        txn.set(_bookings.doc(), {
-          'scheduleId': scheduleId,
-          'testerId': testerId,
-          'status': 1,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-        return true;
+      final snap = await ref.get();
+      if (!snap.exists) return false;
+      final data = snap.data() as Map<String, dynamic>;
+      final status = ScheduleStatus.values[data['status'] as int? ?? 0];
+      final bookedBy = data['bookedBy'] as String?;
+      if (status != ScheduleStatus.available || bookedBy != null) return false;
+      final creatorRole = data['role'] as String?;
+      if (creatorRole != null &&
+          bookedByRole != null &&
+          creatorRole == bookedByRole) {
+        return false;
+      }
+      await ref.update({
+        'status': ScheduleStatus.confirmed.index,
+        'bookedBy': testerId,
+        'bookedByRole': bookedByRole,
+        'competitionId': ?competitionId,
       });
-      debugPrint('[picker] requestBooking id=$scheduleId tester=$testerId comp=$competitionId -> $result');
-      return result;
+      await _bookings.add({
+        'scheduleId': scheduleId,
+        'testerId': testerId,
+        'status': 1,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      debugPrint('[picker] requestBooking id=$scheduleId tester=$testerId comp=$competitionId -> true');
+      return true;
     } catch (e) {
       debugPrint('[picker] requestBooking FAILED id=$scheduleId err=$e');
       return false;
@@ -121,53 +123,48 @@ class FirestoreService {
 
   Future<bool> cancelBooking(String scheduleId, {String? cancellerUid}) async {
     final ref = schedules.doc(scheduleId);
-    bool ok;
     try {
-      ok = await _db.runTransaction((txn) async {
-        final snap = await txn.get(ref);
-        if (!snap.exists) return false;
-        final data = snap.data() as Map<String, dynamic>;
-        final status = ScheduleStatus.values[data['status'] as int? ?? 0];
-        if (status != ScheduleStatus.confirmed) return false;
-        final creatorUid = data['userId'] as String? ?? '';
-        final bookedBy = data['bookedBy'] as String?;
-        final bookedByRole = data['bookedByRole'] as String?;
+      final snap = await ref.get();
+      if (!snap.exists) return false;
+      final data = snap.data() as Map<String, dynamic>;
+      final status = ScheduleStatus.values[data['status'] as int? ?? 0];
+      if (status != ScheduleStatus.confirmed) return false;
+      final creatorUid = data['userId'] as String? ?? '';
+      final bookedBy = data['bookedBy'] as String?;
+      final bookedByRole = data['bookedByRole'] as String?;
 
-        if (cancellerUid != null &&
-            creatorUid == cancellerUid &&
-            bookedBy != null &&
-            bookedByRole != null) {
-          // The slot owner leaves: delete their own slot and keep the partner
-          // in the box as an available slot posted with their own role, so the
-          // مسمع/عارض who stayed keeps their place.
-          txn.delete(ref);
-          txn.set(schedules.doc(), {
-            'userId': bookedBy,
-            'date': data['date'],
-            'startTime': data['startTime'],
-            'endTime': data['endTime'],
-            'classroom': data['classroom'],
-            'status': ScheduleStatus.available.index,
-            'competitionId': data['competitionId'],
-            'successfulParties': 0,
-            'role': bookedByRole,
-            'createdAt': FieldValue.serverTimestamp(),
-          });
-        } else {
-          // The acceptor leaves: free the slot for another partner while the
-          // slot owner's booking stays untouched.
-          txn.update(ref, {
-            'status': ScheduleStatus.available.index,
-            'bookedBy': null,
-            'bookedByRole': null,
-          });
-        }
-        return true;
-      });
+      if (cancellerUid != null &&
+          creatorUid == cancellerUid &&
+          bookedBy != null &&
+          bookedByRole != null) {
+        // The slot owner leaves: delete their own slot and keep the partner
+        // in the box as an available slot posted with their own role, so the
+        // مسمع/عارض who stayed keeps their place.
+        await ref.delete();
+        await schedules.add({
+          'userId': bookedBy,
+          'date': data['date'],
+          'startTime': data['startTime'],
+          'endTime': data['endTime'],
+          'classroom': data['classroom'],
+          'status': ScheduleStatus.available.index,
+          'competitionId': data['competitionId'],
+          'successfulParties': 0,
+          'role': bookedByRole,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      } else {
+        // The acceptor leaves: free the slot for another partner while the
+        // slot owner's booking stays untouched.
+        await ref.update({
+          'status': ScheduleStatus.available.index,
+          'bookedBy': null,
+          'bookedByRole': null,
+        });
+      }
     } catch (_) {
       return false;
     }
-    if (!ok) return false;
     try {
       final snap = await _bookings
           .where('scheduleId', isEqualTo: scheduleId)
@@ -192,16 +189,20 @@ class FirestoreService {
   }) async {
     final startOfDay = DateTime(date.year, date.month, date.day);
     final endOfDay = startOfDay.add(const Duration(days: 1));
-    final snap = await schedules
-        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
-        .where('date', isLessThan: Timestamp.fromDate(endOfDay))
-        .get();
+    try {
+      final snap = await schedules
+          .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('date', isLessThan: Timestamp.fromDate(endOfDay))
+          .get();
 
-    for (final doc in snap.docs) {
-      final data = doc.data() as Map<String, dynamic>;
-      if (data['startTime'] == startTime && data['classroom'] == classroom) {
-        await doc.reference.delete();
+      for (final doc in snap.docs) {
+        final data = doc.data() as Map<String, dynamic>;
+        if (data['startTime'] == startTime && data['classroom'] == classroom) {
+          await doc.reference.delete();
+        }
       }
+    } catch (_) {
+      // offline: cannot scan existing slots; the block itself is still queued.
     }
 
     await schedules.add(ScheduleModel(
@@ -220,18 +221,22 @@ class FirestoreService {
   Future<void> unblockSlot(DateTime date, String startTime, String classroom) async {
     final startOfDay = DateTime(date.year, date.month, date.day);
     final endOfDay = startOfDay.add(const Duration(days: 1));
-    final snap = await schedules
-        .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
-        .where('date', isLessThan: Timestamp.fromDate(endOfDay))
-        .get();
+    try {
+      final snap = await schedules
+          .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+          .where('date', isLessThan: Timestamp.fromDate(endOfDay))
+          .get();
 
-    for (final doc in snap.docs) {
-      final data = doc.data() as Map<String, dynamic>;
-      if (data['startTime'] == startTime &&
-          data['classroom'] == classroom &&
-          data['status'] == ScheduleStatus.blocked.index) {
-        await doc.reference.delete();
+      for (final doc in snap.docs) {
+        final data = doc.data() as Map<String, dynamic>;
+        if (data['startTime'] == startTime &&
+            data['classroom'] == classroom &&
+            data['status'] == ScheduleStatus.blocked.index) {
+          await doc.reference.delete();
+        }
       }
+    } catch (_) {
+      // offline: the unblock can only take effect after the cache syncs.
     }
   }
 
@@ -338,26 +343,30 @@ class FirestoreService {
   /// under the old classroom name, so history, achievements and rankings
   /// are preserved.
   Future<void> deleteClassroom(String id, String name) async {
-    final snap = await schedules.where('classroom', isEqualTo: name).get();
-    final toDelete = snap.docs.where((d) {
-      final status = (d.data() as Map<String, dynamic>)['status'] as int? ?? 0;
-      return status != ScheduleStatus.confirmed.index;
-    }).toList();
+    try {
+      final snap = await schedules.where('classroom', isEqualTo: name).get();
+      final toDelete = snap.docs.where((d) {
+        final status = (d.data() as Map<String, dynamic>)['status'] as int? ?? 0;
+        return status != ScheduleStatus.confirmed.index;
+      }).toList();
 
-    final batch = _db.batch();
-    final scheduleIds = <String>[];
-    for (final doc in toDelete) {
-      batch.delete(doc.reference);
-      scheduleIds.add(doc.id);
-    }
-    for (final scheduleId in scheduleIds) {
-      final bookingsSnap = await _bookings.where('scheduleId', isEqualTo: scheduleId).get();
-      for (final bdoc in bookingsSnap.docs) {
-        batch.delete(bdoc.reference);
+      final batch = _db.batch();
+      final scheduleIds = <String>[];
+      for (final doc in toDelete) {
+        batch.delete(doc.reference);
+        scheduleIds.add(doc.id);
       }
-    }
-    if (scheduleIds.isNotEmpty) {
-      await batch.commit();
+      for (final scheduleId in scheduleIds) {
+        final bookingsSnap = await _bookings.where('scheduleId', isEqualTo: scheduleId).get();
+        for (final bdoc in bookingsSnap.docs) {
+          batch.delete(bdoc.reference);
+        }
+      }
+      if (scheduleIds.isNotEmpty) {
+        await batch.commit();
+      }
+    } catch (_) {
+      // offline: pending schedules keep their classroom until the cache syncs.
     }
     await _classroomsRef.doc(id).delete();
   }

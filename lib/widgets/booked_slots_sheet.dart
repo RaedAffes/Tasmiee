@@ -17,8 +17,8 @@ String _dayLabel(DateTime d) =>
 
 DateTime _asDay(DateTime d) => DateTime(d.year, d.month, d.day);
 
-DateTime _slotDateTime(ScheduleModel s) {
-  final p = s.startTime.split(':');
+DateTime _slotTime(ScheduleModel s, String time) {
+  final p = time.split(':');
   return DateTime(
     s.date.year,
     s.date.month,
@@ -27,6 +27,8 @@ DateTime _slotDateTime(ScheduleModel s) {
     int.tryParse(p[1]) ?? 0,
   );
 }
+
+DateTime _slotEndDateTime(ScheduleModel s) => _slotTime(s, s.endTime);
 
 bool _inCompetition(ScheduleModel s, DateTime? start, DateTime? end) {
   if (start != null && _asDay(s.date).isBefore(_asDay(start))) return false;
@@ -49,7 +51,7 @@ List<ScheduleModel> filterCategory(
   final nowValue = now ?? DateTime.now();
   final result = all.where((s) {
     if (!_inCompetition(s, compStart, compEnd)) return false;
-    if (!_slotDateTime(s).isAfter(nowValue)) return false;
+    if (!_slotEndDateTime(s).isAfter(nowValue)) return false;
     switch (category) {
       case BookingCategory.presentersWaiting:
         return s.status == ScheduleStatus.available &&

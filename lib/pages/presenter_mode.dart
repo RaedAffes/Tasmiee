@@ -121,24 +121,7 @@ class _PresenterModeState extends State<PresenterMode> {
   Widget _buildHeader() {
     final comp = widget.activeComp;
     if (comp == null || !comp.isActive) {
-      return Container(
-        width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-        decoration: BoxDecoration(
-          color: AppColors.pendingOrangeLight,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border, width: AppUI.borderWidth),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.info_outline_rounded, size: 18, color: AppColors.pendingOrange),
-            const SizedBox(width: 8),
-            Text('لا توجد مسابقة نشطة، انتظر حتى يبدأ المسؤول', style: GoogleFonts.cairo(
-              fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.pendingOrange)),
-          ],
-        ),
-      );
+      return const SizedBox.shrink();
     }
     final start = comp.startDate;
     final end = comp.endDate;

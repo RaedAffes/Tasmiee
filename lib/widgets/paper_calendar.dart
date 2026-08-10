@@ -218,7 +218,7 @@ class _PaperCalendarPageState extends State<_PaperCalendarPage> {
                           children: List.generate(7, (col) {
                             final day = grid[row * 7 + col];
                             if (day == 0) return const SizedBox(width: 40, height: 40);
-                            final date = DateTime.utc(_py, _pm, day);
+                            final date = DateTime(_py, _pm, day);
                             final isToday = date.day == DateTime.now().day && date.month == DateTime.now().month && date.year == DateTime.now().year;
                             final isSelected = date.day == widget.selectedDay && date.month == widget.selectedMonth && date.year == widget.selectedYear;
                             return GestureDetector(

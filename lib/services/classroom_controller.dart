@@ -3,7 +3,7 @@ import '../models/classroom_model.dart';
 import 'firestore_service.dart';
 
 /// Single shared source of truth for classroom names and place counts.
-///
+//
 /// All changes (add / rename / delete / places) are applied optimistically so
 /// the UI responds instantly in the management dialog and in both calendar
 /// modes, then synced to Firestore. A live listener keeps every device in sync.

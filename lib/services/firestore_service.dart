@@ -207,7 +207,7 @@ class FirestoreService {
     await schedules.add(ScheduleModel(
       id: '',
       userId: adminId,
-      date: startOfDay,
+      date: DateTime.utc(date.year, date.month, date.day),
       startTime: startTime,
       endTime: endTime,
       classroom: classroom,

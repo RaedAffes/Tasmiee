@@ -66,7 +66,8 @@ class _SchedulingPageState extends State<SchedulingPage> {
 
     _compService.listenActiveCompetition().listen((comp) async {
       if (comp != null && !_endingCompetitions.contains(comp.id)) {
-        if (comp.endDate.isBefore(DateTime.now())) {
+        final endDay = DateTime(comp.endDate.year, comp.endDate.month, comp.endDate.day + 1);
+        if (!endDay.isAfter(DateTime.now())) {
           _endingCompetitions.add(comp.id);
           try {
             await _compService.endCompetitionAndSaveRanking(comp.id);

@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_ui.dart';
-import '../models/competition_model.dart';
+import '../models/competition_model.dart'; 
 import '../models/schedule_model.dart';
 import '../services/competition_service.dart';
 import '../services/firestore_service.dart';

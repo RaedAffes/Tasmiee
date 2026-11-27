@@ -7,7 +7,7 @@ import '../theme/app_ui.dart';
 class CalendarPreview extends StatelessWidget {
   const CalendarPreview({super.key});
 
-  @override
+  @override 
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
